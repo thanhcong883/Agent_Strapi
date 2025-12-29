@@ -8,8 +8,8 @@ module.exports = ({ env }) => {
       connection: {
         host: '123.30.233.86',
         port: 3308,
-        database: env('DATABASE_NAME', 'strapi'),
-        user: env('DATABASE_USERNAME', 'strapi'),
+        database:'strapi_db',
+        user: 'strapi_user',
         password: 'Evgcloud123312##',
         ssl: env.bool('DATABASE_SSL', false) && {
           key: env('DATABASE_SSL_KEY', undefined),
