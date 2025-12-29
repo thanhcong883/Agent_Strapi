@@ -1,0 +1,35 @@
+{
+  "kind": "collectionType",
+  "collectionName": "conversation_members",
+  "info": {
+    "singularName": "conversation-member",
+    "pluralName": "conversation-members",
+    "displayName": "CONVERSATION MEMBER"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "role": {
+      "type": "enumeration",
+      "enum": [
+        "admin",
+        "bot",
+        "customer"
+      ]
+    },
+    "conversation": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::conversation.conversation",
+      "inversedBy": "conversation_members"
+    },
+    "customer": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::customer.customer",
+      "inversedBy": "conversation_members"
+    }
+  }
+}

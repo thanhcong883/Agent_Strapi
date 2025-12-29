@@ -1,0 +1,44 @@
+{
+  "kind": "collectionType",
+  "collectionName": "messages",
+  "info": {
+    "singularName": "message",
+    "pluralName": "messages",
+    "displayName": "MESSAGE"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "message_id": {
+      "type": "uid"
+    },
+    "sender_type": {
+      "type": "enumeration",
+      "enum": [
+        "admin",
+        "bot",
+        "customer"
+      ]
+    },
+    "sender_id": {
+      "type": "string"
+    },
+    "platform_msg_id": {
+      "type": "string"
+    },
+    "content": {
+      "type": "string"
+    },
+    "datetime": {
+      "type": "datetime"
+    },
+    "conversation": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::conversation.conversation",
+      "inversedBy": "messages"
+    }
+  }
+}
