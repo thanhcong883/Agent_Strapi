@@ -511,7 +511,6 @@ export interface ApiConversationConversation
   };
   attributes: {
     account: Schema.Attribute.Relation<'manyToOne', 'api::account.account'>;
-    conversation_id: Schema.Attribute.UID;
     conversation_members: Schema.Attribute.Relation<
       'oneToMany',
       'api::conversation-member.conversation-member'
@@ -568,7 +567,6 @@ export interface ApiCustomerCustomer extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    user_id: Schema.Attribute.UID;
   };
 }
 
@@ -598,7 +596,6 @@ export interface ApiMessageMessage extends Struct.CollectionTypeSchema {
       'api::message.message'
     > &
       Schema.Attribute.Private;
-    message_id: Schema.Attribute.UID;
     platform_msg_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     sender_id: Schema.Attribute.String;
@@ -636,7 +633,6 @@ export interface ApiPlatformPlatform extends Struct.CollectionTypeSchema {
     > &
       Schema.Attribute.Private;
     name: Schema.Attribute.String;
-    platform_id: Schema.Attribute.UID;
     publishedAt: Schema.Attribute.DateTime;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &

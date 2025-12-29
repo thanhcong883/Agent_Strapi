@@ -11,9 +11,6 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "message_id": {
-      "type": "uid"
-    },
     "sender_type": {
       "type": "enumeration",
       "enum": [

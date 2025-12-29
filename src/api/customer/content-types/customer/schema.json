@@ -11,9 +11,6 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "user_id": {
-      "type": "uid"
-    },
     "platform_user_id": {
       "type": "string"
     },

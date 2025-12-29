@@ -11,9 +11,6 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "conversation_id": {
-      "type": "uid"
-    },
     "type": {
       "type": "enumeration",
       "enum": [
