@@ -438,7 +438,7 @@ export interface ApiAccountAccount extends Struct.CollectionTypeSchema {
     singularName: 'account';
   };
   options: {
-    draftAndPublish: true;
+    draftAndPublish: false;
   };
   attributes: {
     account_id: Schema.Attribute.UID;
@@ -473,7 +473,7 @@ export interface ApiConversationMemberConversationMember
     singularName: 'conversation-member';
   };
   options: {
-    draftAndPublish: true;
+    draftAndPublish: false;
   };
   attributes: {
     conversation: Schema.Attribute.Relation<
@@ -507,7 +507,7 @@ export interface ApiConversationConversation
     singularName: 'conversation';
   };
   options: {
-    draftAndPublish: true;
+    draftAndPublish: false;
   };
   attributes: {
     account: Schema.Attribute.Relation<'manyToOne', 'api::account.account'>;
@@ -544,7 +544,7 @@ export interface ApiCustomerCustomer extends Struct.CollectionTypeSchema {
     singularName: 'customer';
   };
   options: {
-    draftAndPublish: true;
+    draftAndPublish: false;
   };
   attributes: {
     conversation_members: Schema.Attribute.Relation<
@@ -578,7 +578,7 @@ export interface ApiMessageMessage extends Struct.CollectionTypeSchema {
     singularName: 'message';
   };
   options: {
-    draftAndPublish: true;
+    draftAndPublish: false;
   };
   attributes: {
     content: Schema.Attribute.String;
@@ -614,7 +614,7 @@ export interface ApiPlatformPlatform extends Struct.CollectionTypeSchema {
     singularName: 'platform';
   };
   options: {
-    draftAndPublish: true;
+    draftAndPublish: false;
   };
   attributes: {
     accounts: Schema.Attribute.Relation<'oneToMany', 'api::account.account'>;
