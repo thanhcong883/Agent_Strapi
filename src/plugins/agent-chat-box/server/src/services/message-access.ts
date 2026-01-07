@@ -87,7 +87,7 @@ export default ({ strapi }) => ({
             data: {
                 conversation: conversationId,
                 sender_type: 'customer',
-                sender_id: String(customerId),
+                // sender_id: String(customerId),
                 content,
                 datetime: now,
                 publishedAt: now,
