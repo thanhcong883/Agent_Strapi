@@ -131,7 +131,7 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {messages.map((m) => {
-              const isOutbound = m.sender_type === 'bot' || m.sender_type === 'admin';
+              const isOutbound = m.sender_type === 'bot' ;
               const align = isOutbound ? 'flex-end' : 'flex-start';
 
               return (
