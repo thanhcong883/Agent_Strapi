@@ -1,0 +1,185 @@
+import React, { useMemo, useState } from 'react';
+import { Box, Typography, TextInput, Flex } from '@strapi/design-system';
+import { Search } from '@strapi/icons';
+
+interface Conversation {
+  id: number;
+  title?: string | null;
+  last_message_preview?: string | null;
+  last_message_at?: string | null;
+  conversation_members?: any[];
+}
+
+interface Props {
+  conversations: Conversation[];
+  loading: boolean;
+  selectedConversation: Conversation | null;
+  onSelectConversation: (c: Conversation) => void;
+}
+
+const ConversationsList: React.FC<Props> = ({
+  conversations,
+  loading,
+  selectedConversation,
+  onSelectConversation,
+}) => {
+  const [search, setSearch] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter((c) => {
+      const t = (c.title || '').toLowerCase();
+      const p = (c.last_message_preview || '').toLowerCase();
+      return t.includes(q) || p.includes(q);
+    });
+  }, [conversations, search]);
+
+  const formatTime = (dateStr?: string | null) => {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    const now = new Date();
+    const diff = now.getTime() - d.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    if (days === 0) return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    if (days === 1) return 'Yesterday';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
+  return (
+    <Box
+      style={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+      }}
+    >
+      <Box
+        padding={3}
+        background="neutral0"
+        style={{
+          flexShrink: 0,
+          borderBottom: '1px solid #f6f6f9',
+        }}
+      >
+        <TextInput
+          placeholder="Search conversations..."
+          value={search}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
+          startAction={<Search />}
+        />
+      </Box>
+
+      <Box style={{ flex: 1, overflowY: 'auto' }}>
+        {loading ? (
+          <Box padding={4} textAlign="center" background="neutral0">
+            <Typography>Loading...</Typography>
+          </Box>
+        ) : filtered.length === 0 ? (
+          <Box padding={4} textAlign="center" background="neutral0">
+            <Typography textColor="neutral600">
+              {search ? 'No conversations found' : 'No conversations yet'}
+            </Typography>
+          </Box>
+        ) : (
+          filtered.map((conv) => {
+            const isSelected = selectedConversation?.id === conv.id;
+            const customerName =
+              conv.conversation_members?.[0]?.customer?.name || 'Unknown User';
+            const displayTitle = conv.title || customerName;
+
+            return (
+              <Box
+                key={conv.id}
+                padding={3}
+                style={{
+                  cursor: 'pointer',
+                  background: isSelected ? '#e8f0fe' : '#ffffff',
+                  borderBottom: '1px solid #f0f0f0',
+                  transition: 'background 0.15s',
+                }}
+                onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
+                  if (!isSelected) e.currentTarget.style.background = '#f7f9fc';
+                }}
+                onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
+                  if (!isSelected) e.currentTarget.style.background = '#ffffff';
+                }}
+                onClick={() => onSelectConversation(conv)}
+              >
+                <Flex justifyContent="space-between" alignItems="flex-start">
+                  {/* Left: Avatar + Content */}
+                  <Flex gap={3} style={{ flex: 1, minWidth: 0 }}>
+                    {/* Avatar */}
+                    <Box
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '50%',
+                        background: isSelected ? '#4285f4' : '#5b8def',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#ffffff',
+                        fontWeight: 'bold',
+                        fontSize: '18px',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {displayTitle.charAt(0).toUpperCase()}
+                    </Box>
+
+                    {/* Title + Preview */}
+                    <Box style={{ flex: 1, minWidth: 0 }}>
+                      <Typography
+                        fontWeight="semiBold"
+                        style={{
+                          color: isSelected ? '#4285f4' : '#32324d',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          fontSize: '15px',
+                        }}
+                      >
+                        {displayTitle}
+                      </Typography>
+                      <Typography
+                        variant="pi"
+                        textColor="neutral600"
+                        style={{
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          marginTop: '4px',
+                          fontSize: '13px',
+                        }}
+                      >
+                        {conv.last_message_preview || 'No messages yet'}
+                      </Typography>
+                    </Box>
+                  </Flex>
+
+                  <Typography
+                    variant="pi"
+                    textColor={isSelected ? 'primary600' : 'neutral600'}
+                    style={{
+                      flexShrink: 0,
+                      marginLeft: '8px',
+                      fontSize: '12px',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatTime(conv.last_message_at)}
+                  </Typography>
+                </Flex>
+              </Box>
+            );
+          })
+        )}
+      </Box>
+    </Box>
+  );
+};
+
+export default ConversationsList;

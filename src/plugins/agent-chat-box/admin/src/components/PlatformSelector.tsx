@@ -1,24 +1,15 @@
 import React from 'react';
-import { Button, Flex, Box, Typography } from '@strapi/design-system';
+import { Button, Box, Typography, Flex } from '@strapi/design-system';
 
-interface Platform {
-  id: number;
-  name: string;
-}
-
-interface PlatformSelectorProps {
+interface Platform { id: number; name: string; }
+interface Props {
   platforms: Platform[];
   selectedPlatform: Platform | null;
-  onSelect: (platform: Platform) => void;
+  onSelect: (p: Platform) => void;
   loading: boolean;
 }
 
-export const PlatformSelector: React.FC<PlatformSelectorProps> = ({
-  platforms,
-  selectedPlatform,
-  onSelect,
-  loading,
-}) => {
+const PlatformSelector: React.FC<Props> = ({ platforms, selectedPlatform, onSelect, loading }) => {
   if (loading) {
     return (
       <Box marginBottom={4}>
@@ -27,7 +18,7 @@ export const PlatformSelector: React.FC<PlatformSelectorProps> = ({
     );
   }
 
-  if (platforms.length === 0) {
+  if (!platforms || platforms.length === 0) {
     return (
       <Box marginBottom={4}>
         <Typography textColor="danger600">No platforms found. Please create platforms first.</Typography>
@@ -41,14 +32,14 @@ export const PlatformSelector: React.FC<PlatformSelectorProps> = ({
         Select Platform:
       </Typography>
       <Flex gap={3}>
-        {platforms.map((platform) => (
+        {platforms.map((p) => (
           <Button
-            key={platform.id}
-            variant={selectedPlatform?.id === platform.id ? 'default' : 'secondary'}
-            onClick={() => onSelect(platform)}
+            key={p.id}
+            variant={selectedPlatform?.id === p.id ? 'default' : 'secondary'}
+            onClick={() => onSelect(p)}
             size="L"
           >
-            {platform.name}
+            {p.name}
           </Button>
         ))}
       </Flex>
