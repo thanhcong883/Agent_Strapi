@@ -109,9 +109,7 @@ const ConversationsList: React.FC<Props> = ({
                 onClick={() => onSelectConversation(conv)}
               >
                 <Flex justifyContent="space-between" alignItems="flex-start">
-                  {/* Left: Avatar + Content */}
                   <Flex gap={3} style={{ flex: 1, minWidth: 0 }}>
-                    {/* Avatar */}
                     <Box
                       style={{
                         width: '48px',
@@ -155,7 +153,7 @@ const ConversationsList: React.FC<Props> = ({
                           fontSize: '13px',
                         }}
                       >
-                        {conv.last_message_preview || 'No messages yet'}
+                        {/* {conv.last_message_preview || 'No messages yet'} */}
                       </Typography>
                     </Box>
                   </Flex>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Box, Flex, Textarea, Button } from '@strapi/design-system';
+import React, { useState, useRef, useEffect } from 'react';
+import { Box, Flex, Button } from '@strapi/design-system';
 import { PaperPlane } from '@strapi/icons';
 import { useFetchClient } from '@strapi/strapi/admin';
 import { PLUGIN_ID } from '../pluginId';
@@ -12,7 +12,17 @@ interface Props {
 const MessageInput: React.FC<Props> = ({ conversationId, onMessageSent }) => {
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { post } = useFetchClient();
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = 'auto';
+      const newHeight = Math.min(textarea.scrollHeight, 120);
+      textarea.style.height = `${newHeight}px`;
+    }
+  }, [content]);
 
   const handleSend = async () => {
     if (!content.trim() || sending) return;
@@ -31,7 +41,7 @@ const MessageInput: React.FC<Props> = ({ conversationId, onMessageSent }) => {
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -39,27 +49,38 @@ const MessageInput: React.FC<Props> = ({ conversationId, onMessageSent }) => {
   };
 
   return (
-    <Box padding={3}>
+    <Box>
       <Flex gap={2} alignItems="flex-end">
         <Box flex="1">
-          <Textarea
-            placeholder="Type a message... (Enter to send, Shift+Enter for new line)"
+          <textarea
+            ref={textareaRef}
+            placeholder="Type a message..."
             value={content}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setContent(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onChange={(e) => setContent(e.target.value)}
+            onKeyDown={handleKeyDown}
             disabled={sending}
             style={{
-              minHeight: '60px',
-              resize: 'none',
+              width: '100%',
+              minHeight: '40px',
+              maxHeight: '120px',
+              padding: '10px 12px',
+              border: '1px solid #dcdce4',
               borderRadius: '8px',
+              resize: 'none',
+              fontFamily: 'inherit',
+              fontSize: '14px',
+              lineHeight: '1.4',
+              overflow: 'hidden',
+              transition: 'border-color 0.2s',
             }}
+            onFocus={(e) => (e.target.style.borderColor = '#4945ff')}
+            onBlur={(e) => (e.target.style.borderColor = '#dcdce4')}
           />
         </Box>
         <Button
           onClick={handleSend}
           disabled={!content.trim() || sending}
           startIcon={<PaperPlane />}
-          size="L"
         >
           {sending ? 'Sending...' : 'Send'}
         </Button>

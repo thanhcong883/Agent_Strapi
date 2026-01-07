@@ -26,6 +26,9 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const previousMessagesLengthRef = useRef(0);
+  const isUserScrollingRef = useRef(false);
+  const scrollPositionRef = useRef(0);
 
   useEffect(() => {
     if (conversation) {
@@ -46,11 +49,32 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
     return () => clearInterval(interval);
   }, [conversation]);
 
+  // Track user scrolling
   useEffect(() => {
-    // Scroll to bottom when messages change
-    const el = scrollerRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = scroller;
+      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+      
+      isUserScrollingRef.current = distanceFromBottom > 100;
+      scrollPositionRef.current = scrollTop;
+    };
+
+    scroller.addEventListener('scroll', handleScroll);
+    return () => scroller.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+
+    const hasNewMessages = messages.length > previousMessagesLengthRef.current;
+    previousMessagesLengthRef.current = messages.length;
+
+    if (hasNewMessages && !isUserScrollingRef.current) {
+      scroller.scrollTop = scroller.scrollHeight;
     }
   }, [messages]);
 
@@ -83,56 +107,19 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
 
   return (
     <Box
-      padding={4}
       style={{
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
-      {/* Conversation Header */}
-      <Box
-        padding={3}
-        background="neutral0"
-        style={{
-          borderRadius: '8px',
-          marginBottom: '16px',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
-        }}
-      >
-        <Flex alignItems="center" gap={3}>
-          <Box
-            style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '50%',
-              background: '#5b8def',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              fontWeight: 'bold',
-              fontSize: '16px',
-            }}
-          >
-            {displayTitle.charAt(0).toUpperCase()}
-          </Box>
-          <Typography variant="beta" style={{ color: '#32324d' }}>
-            {displayTitle}
-          </Typography>
-        </Flex>
-      </Box>
-
       {/* Messages Container */}
-      <div
+      <Box
         ref={scrollerRef}
         style={{
           flex: 1,
           overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-          padding: '8px',
+          padding: '16px',
         }}
       >
         {loading ? (
@@ -142,64 +129,66 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
             <Typography textColor="neutral600">No messages in this conversation.</Typography>
           </Box>
         ) : (
-          messages.map((m) => {
-            const isOutbound = m.sender_type === 'bot' || m.sender_type === 'admin';
-            const align = isOutbound ? 'flex-end' : 'flex-start';
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {messages.map((m) => {
+              const isOutbound = m.sender_type === 'bot' || m.sender_type === 'admin';
+              const align = isOutbound ? 'flex-end' : 'flex-start';
 
-            return (
-              <div
-                key={m.id}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: align,
-                  gap: 6,
-                }}
-              >
-                {/* Message Bubble */}
-                <Box
-                  padding={3}
+              return (
+                <div
+                  key={m.id}
                   style={{
-                    background: isOutbound ? '#4285f4' : '#ffffff',
-                    color: isOutbound ? '#ffffff' : '#000000',
-                    borderRadius: '18px',
-                    maxWidth: '70%',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
-                    borderTopLeftRadius: isOutbound ? '18px' : '4px',
-                    borderTopRightRadius: isOutbound ? '4px' : '18px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: align,
+                    gap: 6,
                   }}
                 >
-                  <Typography
-                    variant="omega"
+                  {/* Message Bubble */}
+                  <Box
+                    padding={3}
                     style={{
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
+                      background: isOutbound ? '#4285f4' : '#ffffff',
                       color: isOutbound ? '#ffffff' : '#000000',
+                      borderRadius: '18px',
+                      maxWidth: '70%',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                      borderTopLeftRadius: isOutbound ? '18px' : '4px',
+                      borderTopRightRadius: isOutbound ? '4px' : '18px',
                     }}
                   >
-                    {m.content}
-                  </Typography>
-                </Box>
+                    <Typography
+                      variant="omega"
+                      style={{
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                        color: isOutbound ? '#ffffff' : '#000000',
+                      }}
+                    >
+                      {m.content}
+                    </Typography>
+                  </Box>
 
-                {/* Metadata */}
-                <Flex gap={2} alignItems="center">
-                  <Badge
-                    style={{
-                      background: isOutbound ? '#e3f2fd' : '#f5f5f5',
-                      color: isOutbound ? '#1976d2' : '#666687',
-                    }}
-                  >
-                    {m.sender_type === 'bot' ? ' Bot' : m.sender_type === 'admin' ? ' Admin' : ' Customer'}
-                  </Badge>
-                  <Typography variant="pi" textColor="neutral600" style={{ fontSize: '11px' }}>
-                    {m.datetime ? new Date(m.datetime).toLocaleString() : ''}
-                  </Typography>
-                </Flex>
-              </div>
-            );
-          })
+                  {/* Metadata */}
+                  <Flex gap={2} alignItems="center">
+                    <Badge
+                      style={{
+                        background: isOutbound ? '#e3f2fd' : '#f5f5f5',
+                        color: isOutbound ? '#1976d2' : '#666687',
+                      }}
+                    >
+                      {m.sender_type === 'bot'}
+                    </Badge>
+                    <Typography variant="pi" textColor="neutral600" style={{ fontSize: '11px' }}>
+                      {m.datetime ? new Date(m.datetime).toLocaleString() : ''}
+                    </Typography>
+                  </Flex>
+                </div>
+              );
+            })}
+          </div>
         )}
-      </div>
+      </Box>
     </Box>
   );
 };

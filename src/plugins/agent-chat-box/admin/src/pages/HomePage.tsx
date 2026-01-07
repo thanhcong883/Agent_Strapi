@@ -79,24 +79,25 @@ const HomePage = () => {
         >
           {/* Header with Platform Selector */}
           <Box
-            padding={4}
             background="neutral0"
             shadow="tableShadow"
             style={{
               flexShrink: 0,
               zIndex: 2,
-              borderBottom: '1px solid #dcdce4',
+              borderBottom: '1px solid #4a4a6a',
             }}
           >
-            <PlatformSelector
-              platforms={platforms}
-              selectedPlatform={selectedPlatform}
-              onSelect={setSelectedPlatform}
-              loading={loadingPlatforms}
-            />
+            {/*Platform selector */}
+            <Box padding={3}>
+              <PlatformSelector
+                platforms={platforms}
+                selectedPlatform={selectedPlatform}
+                onSelect={setSelectedPlatform}
+                loading={loadingPlatforms}
+              />
+            </Box>
           </Box>
 
-          {/* Main Chat Layout - 2 columns */}
           <Flex
             alignItems="stretch"
             style={{
@@ -105,7 +106,7 @@ const HomePage = () => {
               height: '100%',
             }}
           >
-            {/* Left Sidebar - Conversations */}
+            {/*Conversations */}
             <Box
               style={{
                 width: '360px',
@@ -124,7 +125,7 @@ const HomePage = () => {
               />
             </Box>
 
-            {/* Right Panel - Messages */}
+            {/* Messages */}
             <Box
               style={{
                 flex: 1,
@@ -137,7 +138,6 @@ const HomePage = () => {
             >
               {selectedConversation ? (
                 <>
-                  {/* Messages Area */}
                   <Box
                     style={{
                       flex: 1,
@@ -153,10 +153,10 @@ const HomePage = () => {
 
                   {/* Message Input */}
                   <Box
-                    padding={4}
+                    padding={3}
                     background="neutral0"
                     style={{
-                      borderTop: '1px solid #dcdce4',
+                      borderTop: '1px solid #4a4a6a',
                       flexShrink: 0,
                     }}
                   >
@@ -174,9 +174,6 @@ const HomePage = () => {
                   style={{ height: '100%' }}
                 >
                   <Box style={{ textAlign: 'center' }}>
-                    <Typography variant="beta" textColor="neutral800" marginBottom={2}>
-                      Select a conversation
-                    </Typography>
                     <Typography variant="omega" textColor="neutral600">
                       Choose a conversation from the list to start chatting
                     </Typography>
