@@ -57,7 +57,6 @@ export default ({ strapi }) => ({
 
         try {
             const convType = conversation.type || 'private';
-
             const groupId = convType === 'private' ? '' : (conversation.platform_conv_id || '');
 
             const platformName = (conversation.platform?.name || '').toString().toLowerCase();
@@ -74,12 +73,17 @@ export default ({ strapi }) => ({
                 );
             }
 
+            const messageIdForWebhook = String(message.id);
+            const userIdForWebhook = conversation.platform_conv_id ?? '';
+
             const payload = [
                 {
                     type: convType,
                     group_id: groupId,
                     content,
                     platform_id: platformIdForWebhook,
+                    message_id: messageIdForWebhook,
+                    user_id: userIdForWebhook,
                 },
             ];
 
