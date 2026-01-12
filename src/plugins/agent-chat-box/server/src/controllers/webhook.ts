@@ -18,62 +18,47 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
       for (const rawItem of items) {
         const item: any = rawItem;
 
-        const conversation_id_in = item.conversation_id ?? item.conversationId ?? null;
+        const message_id_in = item.message_id ?? item.messageId ?? item.id ?? null;
+
         const platform_msg_id =
-          item.platform_msg_id ?? item.platform_message_id ?? item.platformMsgId ?? null;
-        const sender_id = item.sender_id ?? item.senderId ?? item.from ?? null;
-        const content = item.content ?? item.message ?? item.text ?? null;
+          item.platform_msg_id ?? item.platform_message_id ?? item.platformMsgId ?? undefined;
+        const sender_id = item.sender_id ?? item.senderId ?? item.from ?? undefined;
+        const content = item.content ?? item.message ?? item.text ?? undefined;
         const status = item.status ?? item.message_status ?? item.state ?? undefined;
         const datetime = item.datetime ?? item.sent_at ?? item.time ?? undefined;
         const sender_type = item.sender_type ?? item.type ?? undefined;
 
-        let messageRecord: any = null;
-
-        if (platform_msg_id) {
-          const found = await strapi.db.query('api::message.message').findMany({
-            where: { platform_msg_id },
-            limit: 1,
+        if (message_id_in === null || message_id_in === undefined || String(message_id_in).trim() === '') {
+          results.push({
+            ok: false,
+            reason: 'missing_message_id',
+            note: 'This endpoint requires message_id to update an existing message. Creation is disabled.',
+            payload: item,
           });
-          if (found && found.length) messageRecord = found[0];
+          continue;
         }
 
-        if (!messageRecord && conversation_id_in && sender_id) {
-          const convIdNum = Number(conversation_id_in);
-          if (!Number.isNaN(convIdNum)) {
-            const found = await strapi.db.query('api::message.message').findMany({
-              where: {
-                conversation: convIdNum,
-                sender_id,
-                message_status: 'wait',
-              },
-              orderBy: { datetime: 'desc' },
-              limit: 1,
-            });
-            if (found && found.length) messageRecord = found[0];
-          }
+        const msgIdNum = Number(message_id_in);
+        if (Number.isNaN(msgIdNum)) {
+          results.push({
+            ok: false,
+            reason: 'invalid_message_id',
+            note: 'message_id must be a numeric id of an existing message.',
+            payload: item,
+          });
+          continue;
         }
 
-        if (!messageRecord && conversation_id_in && content) {
-          const convIdNum = Number(conversation_id_in);
-          if (!Number.isNaN(convIdNum)) {
-            const found = await strapi.db.query('api::message.message').findMany({
-              where: {
-                conversation: convIdNum,
-                content,
-                message_status: 'wait',
-              },
-              orderBy: { datetime: 'desc' },
-              limit: 1,
-            });
-            if (found && found.length) messageRecord = found[0];
-          }
-        }
+        const messageRecord = await strapi.db.query('api::message.message').findOne({
+          where: { id: msgIdNum },
+        });
 
         if (!messageRecord) {
           results.push({
             ok: false,
-            reason: 'no_matching_message',
-            note: 'No existing message matched. This endpoint only updates existing messages; creation is disabled.',
+            reason: 'message_not_found',
+            note: `No message with id=${msgIdNum} found.`,
+            message_id: msgIdNum,
             payload: item,
           });
           continue;
@@ -112,11 +97,11 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           id: messageRecord.id,
           conversation_id: messageRecord.conversation,
         });
-      }
+      } 
 
       return ctx.send({ data: results });
     } catch (err) {
-      strapi.log.error('Error in webhook.receiveMessageStatus (update-only)', err);
+      strapi.log.error('Error in webhook.receiveMessageStatus (update-only, message_id mode)', err);
       return ctx.internalServerError('Failed to process webhook callback');
     }
   },
