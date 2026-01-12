@@ -6,7 +6,6 @@ interface Conversation {
   id: number;
   title?: string | null;
   last_message_preview?: string | null;
-  last_message_at?: string | null;
   conversation_members?: any[];
 }
 
@@ -168,7 +167,6 @@ const ConversationsList: React.FC<Props> = ({
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {formatTime(conv.last_message_at)}
                   </Typography>
                 </Flex>
               </Box>

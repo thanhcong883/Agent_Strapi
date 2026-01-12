@@ -32,6 +32,16 @@ const HomePage = () => {
     }
   }, [selectedPlatform]);
 
+  useEffect(() => {
+    if (!selectedPlatform) return;
+
+    const interval = setInterval(() => {
+      loadConversations(selectedPlatform.id, true);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [selectedPlatform]);
+
   const loadPlatforms = async () => {
     setLoadingPlatforms(true);
     try {
@@ -46,10 +56,13 @@ const HomePage = () => {
     }
   };
 
-  const loadConversations = async (platformId: number) => {
-    setLoadingConversations(true);
-    setConversations([]);
-    setSelectedConversation(null);
+  const loadConversations = async (platformId: number, silent = false) => {
+    if (!silent) {
+      setLoadingConversations(true);
+      setConversations([]);
+      setSelectedConversation(null);
+    }
+
     try {
       const res = await get(`/${PLUGIN_ID}/conversations?platformId=${platformId}`);
       const data = res?.data?.data || res?.data || [];
@@ -57,12 +70,15 @@ const HomePage = () => {
     } catch (err) {
       console.error('Failed to load conversations', err);
     } finally {
-      setLoadingConversations(false);
+      if (!silent) setLoadingConversations(false);
     }
   };
 
   const handleMessageSent = () => {
     setRefreshTrigger((prev) => prev + 1);
+    if (selectedPlatform) {
+      loadConversations(selectedPlatform.id, true);
+    }
   };
 
   return (
@@ -77,7 +93,6 @@ const HomePage = () => {
             overflow: 'hidden',
           }}
         >
-          {/* Header with Platform Selector */}
           <Box
             background="neutral0"
             shadow="tableShadow"
@@ -87,7 +102,6 @@ const HomePage = () => {
               borderBottom: '1px solid #4a4a6a',
             }}
           >
-            {/*Platform selector */}
             <Box padding={3}>
               <PlatformSelector
                 platforms={platforms}
@@ -106,7 +120,6 @@ const HomePage = () => {
               height: '100%',
             }}
           >
-            {/*Conversations */}
             <Box
               style={{
                 width: '360px',
@@ -125,7 +138,6 @@ const HomePage = () => {
               />
             </Box>
 
-            {/* Messages */}
             <Box
               style={{
                 flex: 1,
@@ -151,7 +163,6 @@ const HomePage = () => {
                     />
                   </Box>
 
-                  {/* Message Input */}
                   <Box
                     padding={3}
                     background="neutral0"

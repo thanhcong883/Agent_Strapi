@@ -15,7 +15,8 @@
       "type": "enumeration",
       "enum": [
         "group",
-        "private"
+        "private",
+        "supergroup"
       ]
     },
     "platform_conv_id": {

@@ -36,6 +36,13 @@
       "relation": "manyToOne",
       "target": "api::conversation.conversation",
       "inversedBy": "messages"
+    },
+    "message_status": {
+      "type": "enumeration",
+      "enum": [
+        "wait",
+        "sent"
+      ]
     }
   }
 }

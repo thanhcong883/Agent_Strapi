@@ -529,7 +529,7 @@ export interface ApiConversationConversation
     platform_conv_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     title: Schema.Attribute.String;
-    type: Schema.Attribute.Enumeration<['group', 'private']>;
+    type: Schema.Attribute.Enumeration<['group', 'private', 'supergroup']>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -596,6 +596,7 @@ export interface ApiMessageMessage extends Struct.CollectionTypeSchema {
       'api::message.message'
     > &
       Schema.Attribute.Private;
+    message_status: Schema.Attribute.Enumeration<['wait', 'sent']>;
     platform_msg_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     sender_id: Schema.Attribute.String;

@@ -1,5 +1,5 @@
 import type { Core } from '@strapi/strapi';
-const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
+const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
   async getPlatforms(ctx) {
     try {
       const platforms = await strapi.entityService.findMany('api::platform.platform', {
@@ -90,4 +90,4 @@ const controller = ({ strapi }: { strapi: Core.Strapi }) => ({
 
 });
 
-export default controller;
+export default admin;
