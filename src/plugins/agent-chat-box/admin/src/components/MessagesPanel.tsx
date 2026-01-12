@@ -1,11 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Box, Typography, Badge, Flex } from '@strapi/design-system';
+import { Box, Typography, Flex } from '@strapi/design-system';
 import { useFetchClient } from '@strapi/strapi/admin';
-import { PLUGIN_ID } from '../pluginId';
+
+const PLUGIN_ID = 'agent-chat-box';
 
 interface Conversation {
   id: number;
   title?: string | null;
+  conversation_members?: any[];
 }
 
 interface Message {
@@ -14,6 +16,7 @@ interface Message {
   sender_id?: string;
   content?: string;
   datetime?: string;
+  message_status?: 'wait' | 'sent';
 }
 
 interface Props {
@@ -25,10 +28,10 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
   const { get } = useFetchClient();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [expandedMessageId, setExpandedMessageId] = useState<number | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const previousMessagesLengthRef = useRef(0);
   const isUserScrollingRef = useRef(false);
-  const scrollPositionRef = useRef(0);
 
   useEffect(() => {
     if (conversation) {
@@ -59,7 +62,6 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
       const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
       
       isUserScrollingRef.current = distanceFromBottom > 100;
-      scrollPositionRef.current = scrollTop;
     };
 
     scroller.addEventListener('scroll', handleScroll);
@@ -74,7 +76,9 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
     previousMessagesLengthRef.current = messages.length;
 
     if (hasNewMessages && !isUserScrollingRef.current) {
-      scroller.scrollTop = scroller.scrollHeight;
+      setTimeout(() => {
+        scroller.scrollTop = scroller.scrollHeight;
+      }, 100);
     }
   }, [messages]);
 
@@ -91,6 +95,22 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
     } finally {
       if (!silent) setLoading(false);
     }
+  };
+
+  const handleMessageClick = (messageId: number) => {
+    setExpandedMessageId(expandedMessageId === messageId ? null : messageId);
+  };
+
+  const formatDetailedTime = (dateStr?: string) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   };
 
   if (!conversation) {
@@ -131,8 +151,11 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {messages.map((m) => {
-              const isOutbound = m.sender_type === 'bot' ;
+              const isOutbound = m.sender_type === 'bot';
               const align = isOutbound ? 'flex-end' : 'flex-start';
+              const isExpanded = expandedMessageId === m.id;
+              const isSending = m.message_status === 'wait';
+              const isSent = m.message_status === 'sent';
 
               return (
                 <div
@@ -141,12 +164,13 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: align,
-                    gap: 6,
+                    gap: 4,
                   }}
                 >
                   {/* Message Bubble */}
                   <Box
                     padding={3}
+                    onClick={() => handleMessageClick(m.id)}
                     style={{
                       background: isOutbound ? '#4285f4' : '#ffffff',
                       color: isOutbound ? '#ffffff' : '#000000',
@@ -155,6 +179,9 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
                       boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
                       borderTopLeftRadius: isOutbound ? '18px' : '4px',
                       borderTopRightRadius: isOutbound ? '4px' : '18px',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      position: 'relative',
                     }}
                   >
                     <Typography
@@ -169,20 +196,52 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
                     </Typography>
                   </Box>
 
-                  {/* Metadata */}
-                  <Flex gap={2} alignItems="center">
-                    <Badge
-                      style={{
-                        background: isOutbound ? '#e3f2fd' : '#f5f5f5',
-                        color: isOutbound ? '#1976d2' : '#666687',
+                  {isOutbound && isSending && !isExpanded && (
+                    <Typography 
+                      variant="pi" 
+                      style={{ 
+                        fontSize: '11px',
+                        color: '#8e8ea0',
+                        fontStyle: 'italic',
+                        marginTop: '2px',
                       }}
                     >
-                      {m.sender_type === 'bot'}
-                    </Badge>
-                    <Typography variant="pi" textColor="neutral600" style={{ fontSize: '11px' }}>
-                      {m.datetime ? new Date(m.datetime).toLocaleString() : ''}
+                      Sending...
                     </Typography>
-                  </Flex>
+                  )}
+
+                  <div
+                    style={{
+                      maxHeight: isExpanded ? '50px' : '0',
+                      overflow: 'hidden',
+                      transition: 'max-height 0.3s ease, opacity 0.3s ease',
+                      opacity: isExpanded ? 1 : 0,
+                    }}
+                  >
+                    <Flex gap={2} alignItems="center" style={{ paddingTop: '4px' }}>
+                      {isOutbound && (
+                        <Typography 
+                          variant="pi" 
+                          style={{ 
+                            fontSize: '11px',
+                            color: isSending ? '#ff9800' : '#4caf50',
+                            fontWeight: '500',
+                          }}
+                        >
+                          {isSending ? 'Sending...' : 'Sent'}
+                        </Typography>
+                      )}
+                      <Typography 
+                        variant="pi" 
+                        textColor="neutral600" 
+                        style={{ 
+                          fontSize: '11px',
+                        }}
+                      >
+                        {formatDetailedTime(m.datetime)}
+                      </Typography>
+                    </Flex>
+                  </div>
                 </div>
               );
             })}

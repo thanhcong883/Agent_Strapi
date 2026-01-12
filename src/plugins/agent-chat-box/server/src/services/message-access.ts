@@ -42,12 +42,16 @@ export default ({ strapi }) => ({
             throw new Error('Conversation has no associated account');
         }
 
+        const accountId = conversation.account.account_id || String(conversation.account.id);
+        console.log(accountId)
+
         const nowIso = new Date().toISOString();
 
         const message = await strapi.db.query('api::message.message').create({
             data: {
                 conversation: conversationId,
                 sender_type: 'bot',
+                sender_id: accountId,
                 content,
                 datetime: nowIso,
                 publishedAt: nowIso,
