@@ -41,6 +41,7 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
   const previousScrollHeightRef = useRef(0);
   const isLoadingMoreRef = useRef(false);
   const messagesRef = useRef<Message[]>([]);
+  const lastMessageCountRef = useRef(0);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -58,9 +59,12 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
         setMessages([]);
         setExpandedMessageId(null);
         isLoadingMoreRef.current = false;
+        lastMessageCountRef.current = 0;
+        loadInitialMessages(conversation.id);
+      } else if (refreshTrigger !== undefined) {
+        console.log('RefreshTrigger changed - checking for new messages immediately');
+        refreshNewMessages(conversation.id);
       }
-
-      loadInitialMessages(conversation.id);
     } else {
       setMessages([]);
       currentConversationIdRef.current = null;
@@ -108,7 +112,8 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
 
       setMessages(fetchedMessages);
       messagesRef.current = fetchedMessages;
-      setHasMoreMessages(fetchedMessages.length >= INITIAL_LOAD); // Set true/false sau khi load xong
+      lastMessageCountRef.current = fetchedMessages.length;
+      setHasMoreMessages(fetchedMessages.length >= INITIAL_LOAD);
     } catch (err) {
       console.error('✗ Failed to load initial messages:', err);
       setMessages([]);
@@ -171,6 +176,7 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
           setMessages((prev) => {
             const next = [...toPrepend, ...prev];
             messagesRef.current = next;
+            lastMessageCountRef.current = next.length;
             return next;
           });
 
@@ -203,26 +209,61 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
   const refreshNewMessages = async (conversationId: number) => {
     try {
       console.log('Checking for new messages...');
-      const res = await get(`/${PLUGIN_ID}/conversations/${conversationId}/messages?limit=${INITIAL_LOAD}`);
+      
+      const currentMessageCount = messagesRef.current.length;
+      const limitToFetch = Math.max(currentMessageCount, INITIAL_LOAD);
+      
+      const res = await get(`/${PLUGIN_ID}/conversations/${conversationId}/messages?limit=${limitToFetch}`);
       const payload = res?.data || res;
       const data = payload?.data || payload || [];
       const latestMessages = Array.isArray(data) ? data : [];
 
       if (latestMessages.length === 0) return;
 
-      const currentIds = new Set(messagesRef.current.map((m) => m.id));
-      const newMessages = latestMessages.filter((m) => !currentIds.has(m.id));
+      const currentMessagesMap = new Map(messagesRef.current.map(m => [m.id, m]));
+      let hasChanges = false;
+      let hasNewMessages = false;
 
-      if (newMessages.length > 0) {
-        console.log(`✓ Found ${newMessages.length} new messages`);
-        setMessages((prev) => {
-          const next = [...prev, ...newMessages];
-          messagesRef.current = next;
-          return next;
+      const updatedMessages = [...messagesRef.current];
+      
+      latestMessages.forEach((latestMsg) => {
+        const existingMsg = currentMessagesMap.get(latestMsg.id);
+        
+        if (!existingMsg) {
+          updatedMessages.push(latestMsg);
+          hasChanges = true;
+          hasNewMessages = true;
+          console.log(`✓ New message ID: ${latestMsg.id}`);
+        } else if (
+          existingMsg.message_status !== latestMsg.message_status ||
+          existingMsg.content !== latestMsg.content
+        ) {
+          const index = updatedMessages.findIndex(m => m.id === latestMsg.id);
+          if (index !== -1) {
+            updatedMessages[index] = latestMsg;
+            hasChanges = true;
+            console.log(`✓ Updated message ID ${latestMsg.id}: ${existingMsg.message_status} → ${latestMsg.message_status}`);
+          }
+        }
+      });
+
+      if (hasChanges) {
+        updatedMessages.sort((a, b) => {
+          const timeA = a.datetime ? new Date(a.datetime).getTime() : 0;
+          const timeB = b.datetime ? new Date(b.datetime).getTime() : 0;
+          return timeA - timeB;
         });
-        shouldScrollToBottomRef.current = true;
+
+        setMessages(updatedMessages);
+        messagesRef.current = updatedMessages;
+        
+        if (hasNewMessages) {
+          shouldScrollToBottomRef.current = true;
+        }
+        
+        console.log(`✓ Updated ${updatedMessages.length} total messages`);
       } else {
-        console.log('No new messages');
+        console.log('No changes detected');
       }
     } catch (err) {
       console.error('✗ Failed to refresh messages:', err);
