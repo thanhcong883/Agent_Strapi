@@ -48,15 +48,29 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
   async getMessages(ctx) {
     try {
       const { conversationId } = ctx.params;
+      const { limit = 20, before } = ctx.query;
+
+      strapi.log.info(
+        `Fetching messages for conversation ${conversationId}, limit=${limit}, before=${before ?? 'none'}`
+      );
+
+      const filters: any = { conversation: conversationId };
+
+      if (before) {
+        filters.datetime = { $lt: new Date(before) };
+      }
 
       const messages = await strapi.entityService.findMany('api::message.message', {
-        filters: {
-          conversation: conversationId,
-        },
-        sort: { datetime: 'asc' },
+        filters,
+        sort: { datetime: 'desc' },
+        limit: Number(limit),
       });
 
-      return ctx.send({ data: messages });
+      const reversed = Array.isArray(messages) ? messages.reverse() : [];
+
+      strapi.log.info(`Returning ${reversed.length} messages (chronological)`);
+
+      return ctx.send({ data: reversed });
     } catch (error) {
       strapi.log.error('Error fetching messages:', error);
       return ctx.internalServerError('Failed to fetch messages');

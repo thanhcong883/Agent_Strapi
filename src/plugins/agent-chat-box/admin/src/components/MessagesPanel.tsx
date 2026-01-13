@@ -3,6 +3,9 @@ import { Box, Typography, Flex } from '@strapi/design-system';
 import { useFetchClient } from '@strapi/strapi/admin';
 
 const PLUGIN_ID = 'agent-chat-box';
+const INITIAL_LOAD = 20;
+const LOAD_MORE_BATCH = 20;
+const REFRESH_INTERVAL = 3000;
 
 interface Conversation {
   id: number;
@@ -28,72 +31,201 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
   const { get } = useFetchClient();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState<boolean | null>(null);
   const [expandedMessageId, setExpandedMessageId] = useState<number | null>(null);
+
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const previousMessagesLengthRef = useRef(0);
-  const isUserScrollingRef = useRef(false);
+  const currentConversationIdRef = useRef<number | null>(null);
+  const shouldScrollToBottomRef = useRef(false);
+  const previousScrollHeightRef = useRef(0);
+  const isLoadingMoreRef = useRef(false);
+  const messagesRef = useRef<Message[]>([]);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   useEffect(() => {
     if (conversation) {
-      loadMessages(conversation.id);
+      const isNewConversation = currentConversationIdRef.current !== conversation.id;
+      currentConversationIdRef.current = conversation.id;
+
+      if (isNewConversation) {
+        console.log(`\n=== Switching to conversation ${conversation.id} ===`);
+        shouldScrollToBottomRef.current = true;
+        setHasMoreMessages(null);
+        setMessages([]);
+        setExpandedMessageId(null);
+        isLoadingMoreRef.current = false;
+      }
+
+      loadInitialMessages(conversation.id);
     } else {
       setMessages([]);
+      currentConversationIdRef.current = null;
     }
-  }, [conversation, refreshTrigger]);
+  }, [conversation?.id, refreshTrigger]);
 
-  // Auto-refresh messages every 3 seconds
+  // Auto-refresh every 3 seconds
   useEffect(() => {
     if (!conversation) return;
 
     const interval = setInterval(() => {
-      loadMessages(conversation.id, true);
-    }, 3000);
+      if (!isLoadingMoreRef.current) {
+        refreshNewMessages(conversation.id);
+      }
+    }, REFRESH_INTERVAL);
 
     return () => clearInterval(interval);
-  }, [conversation]);
+  }, [conversation?.id]);
 
-  // Track user scrolling
+  // Auto-scroll to bottom when appropriate
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller) return;
+    if (!scroller || messages.length === 0) return;
 
-    const handleScroll = () => {
-      const { scrollTop, scrollHeight, clientHeight } = scroller;
-      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
-      
-      isUserScrollingRef.current = distanceFromBottom > 100;
-    };
-
-    scroller.addEventListener('scroll', handleScroll);
-    return () => scroller.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-
-    const hasNewMessages = messages.length > previousMessagesLengthRef.current;
-    previousMessagesLengthRef.current = messages.length;
-
-    if (hasNewMessages && !isUserScrollingRef.current) {
-      setTimeout(() => {
+    if (shouldScrollToBottomRef.current) {
+      requestAnimationFrame(() => {
         scroller.scrollTop = scroller.scrollHeight;
-      }, 100);
+        shouldScrollToBottomRef.current = false;
+        console.log('Scrolled to bottom');
+      });
     }
   }, [messages]);
 
-  const loadMessages = async (conversationId: number, silent = false) => {
-    if (!silent) setLoading(true);
+  const loadInitialMessages = async (conversationId: number) => {
+    setLoading(true);
+    console.log(`Loading initial ${INITIAL_LOAD} messages...`);
+
     try {
-      const res = await get(`/${PLUGIN_ID}/conversations/${conversationId}/messages`);
+      const res = await get(`/${PLUGIN_ID}/conversations/${conversationId}/messages?limit=${INITIAL_LOAD}`);
       const payload = res?.data || res;
       const data = payload?.data || payload || [];
-      setMessages(Array.isArray(data) ? data : []);
+      const fetchedMessages = Array.isArray(data) ? data : [];
+
+      console.log(`✓ Loaded ${fetchedMessages.length} initial messages`);
+
+      setMessages(fetchedMessages);
+      messagesRef.current = fetchedMessages;
+      setHasMoreMessages(fetchedMessages.length >= INITIAL_LOAD); // Set true/false sau khi load xong
     } catch (err) {
-      console.error('Failed to load messages', err);
+      console.error('✗ Failed to load initial messages:', err);
       setMessages([]);
+      messagesRef.current = [];
+      setHasMoreMessages(false);
     } finally {
-      if (!silent) setLoading(false);
+      setLoading(false);
+    }
+  };
+
+  const handleLoadMoreClick = async () => {
+    if (!conversation || isLoadingMoreRef.current || !hasMoreMessages) return;
+
+    isLoadingMoreRef.current = true;
+    setLoadingMore(true);
+
+    const scroller = scrollerRef.current;
+    if (scroller) previousScrollHeightRef.current = scroller.scrollHeight;
+
+    if (messages.length === 0) {
+      console.log('✗ No messages to load from');
+      setHasMoreMessages(false);
+      setLoadingMore(false);
+      isLoadingMoreRef.current = false;
+      return;
+    }
+
+    const firstMsg = messages[0];
+    const beforeCursor = firstMsg.datetime;
+
+    if (!beforeCursor) {
+      console.warn('✗ First message has no datetime');
+      setHasMoreMessages(false);
+      setLoadingMore(false);
+      isLoadingMoreRef.current = false;
+      return;
+    }
+
+    console.log(`\nLoad more - Loading ${LOAD_MORE_BATCH} messages before ${beforeCursor}...`);
+
+    try {
+      const url = `/${PLUGIN_ID}/conversations/${conversation.id}/messages?limit=${LOAD_MORE_BATCH}&before=${encodeURIComponent(beforeCursor)}`;
+      const res = await get(url);
+      const payload = res?.data || res;
+      const data = payload?.data || payload || [];
+      const olderMessages = Array.isArray(data) ? data : [];
+
+      console.log(`✓ Fetched ${olderMessages.length} older messages`);
+
+      if (olderMessages.length === 0) {
+        console.log('✓ No more messages - reached beginning');
+        setHasMoreMessages(false);
+      } else {
+        const existingIds = new Set(messages.map((m) => m.id));
+        const toPrepend = olderMessages.filter((m) => !existingIds.has(m.id));
+
+        console.log(`Prepending ${toPrepend.length} new messages`);
+
+        if (toPrepend.length > 0) {
+          setMessages((prev) => {
+            const next = [...toPrepend, ...prev];
+            messagesRef.current = next;
+            return next;
+          });
+
+          requestAnimationFrame(() => {
+            if (scroller) {
+              const newScrollHeight = scroller.scrollHeight;
+              const scrollDiff = newScrollHeight - previousScrollHeightRef.current;
+              scroller.scrollTop = scrollDiff;
+              console.log(`Adjusted scroll by ${scrollDiff}px`);
+            }
+          });
+        }
+
+        if (olderMessages.length < LOAD_MORE_BATCH) {
+          console.log('✓ Got fewer than requested - reached beginning');
+          setHasMoreMessages(false);
+        }
+      }
+    } catch (err) {
+      console.error('✗ Failed to load more messages:', err);
+    } finally {
+      setLoadingMore(false);
+      setTimeout(() => {
+        isLoadingMoreRef.current = false;
+        console.log('Load more ready again\n');
+      }, 500);
+    }
+  };
+
+  const refreshNewMessages = async (conversationId: number) => {
+    try {
+      console.log('Checking for new messages...');
+      const res = await get(`/${PLUGIN_ID}/conversations/${conversationId}/messages?limit=${INITIAL_LOAD}`);
+      const payload = res?.data || res;
+      const data = payload?.data || payload || [];
+      const latestMessages = Array.isArray(data) ? data : [];
+
+      if (latestMessages.length === 0) return;
+
+      const currentIds = new Set(messagesRef.current.map((m) => m.id));
+      const newMessages = latestMessages.filter((m) => !currentIds.has(m.id));
+
+      if (newMessages.length > 0) {
+        console.log(`✓ Found ${newMessages.length} new messages`);
+        setMessages((prev) => {
+          const next = [...prev, ...newMessages];
+          messagesRef.current = next;
+          return next;
+        });
+        shouldScrollToBottomRef.current = true;
+      } else {
+        console.log('No new messages');
+      }
+    } catch (err) {
+      console.error('✗ Failed to refresh messages:', err);
     }
   };
 
@@ -121,59 +253,69 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
     );
   }
 
-  const customerName =
-    (conversation as any).conversation_members?.[0]?.customer?.name || 'Unknown User';
-  const displayTitle = conversation.title || customerName;
-
   return (
-    <Box
-      style={{
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      {/* Messages Container */}
-      <Box
-        ref={scrollerRef}
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '16px',
-        }}
-      >
+    <Box style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <Box padding={3} style={{ borderBottom: '1px solid #eaeaef', background: '#ffffff', textAlign: 'center' }}>
+        {hasMoreMessages === null ? (
+          <div style={{ height: '28px' }} />
+        ) : hasMoreMessages ? (
+          <button
+            onClick={handleLoadMoreClick}
+            disabled={loadingMore}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#4945ff',
+              cursor: loadingMore ? 'default' : 'pointer',
+              fontSize: '14px',
+              fontWeight: 500,
+              padding: '4px 8px',
+              opacity: loadingMore ? 0.6 : 1,
+              transition: 'opacity 0.2s',
+            }}
+            onMouseEnter={(e) => {
+              if (!loadingMore) {
+                e.currentTarget.style.textDecoration = 'underline';
+              }
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.textDecoration = 'none';
+            }}
+          >
+            {loadingMore ? 'Loading...' : 'Load more'}
+          </button>
+        ) : (
+          <Typography variant="pi" textColor="neutral500" style={{ fontSize: '13px' }}>
+            — Beginning of conversation —
+          </Typography>
+        )}
+      </Box>
+
+      <Box ref={scrollerRef} style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
         {loading ? (
-          <Typography>Loading messages...</Typography>
+          <Box textAlign="center" padding={4}>
+            <Typography>Loading messages...</Typography>
+          </Box>
         ) : messages.length === 0 ? (
           <Box textAlign="center" padding={4}>
             <Typography textColor="neutral600">No messages in this conversation.</Typography>
           </Box>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {messages.map((m) => {
+            {messages.map((m, index) => {
               const isOutbound = m.sender_type === 'bot';
               const align = isOutbound ? 'flex-end' : 'flex-start';
               const isExpanded = expandedMessageId === m.id;
               const isSending = m.message_status === 'wait';
-              const isSent = m.message_status === 'sent';
 
               return (
-                <div
-                  key={m.id}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: align,
-                    gap: 4,
-                  }}
-                >
-                  {/* Message Bubble */}
+                <div key={`${m.id}-${index}`} style={{ display: 'flex', flexDirection: 'column', alignItems: align, gap: 4 }}>
                   <Box
                     padding={3}
                     onClick={() => handleMessageClick(m.id)}
                     style={{
                       background: isOutbound ? '#4285f4' : '#ffffff',
-                      color: isOutbound ? '#ffffff' : '#000000',
+                      color: isOutbound ? '#ffffff' : '#32324d',
                       borderRadius: '18px',
                       maxWidth: '70%',
                       boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
@@ -181,63 +323,33 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
                       borderTopRightRadius: isOutbound ? '4px' : '18px',
                       cursor: 'pointer',
                       transition: 'all 0.2s ease',
-                      position: 'relative',
+                    }}
+                    onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
+                      e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.15)';
+                    }}
+                    onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
+                      e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.1)';
                     }}
                   >
-                    <Typography
-                      variant="omega"
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        wordBreak: 'break-word',
-                        color: isOutbound ? '#ffffff' : '#000000',
-                      }}
-                    >
+                    <Typography variant="omega" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'inherit' }}>
                       {m.content}
                     </Typography>
                   </Box>
 
                   {isOutbound && isSending && !isExpanded && (
-                    <Typography 
-                      variant="pi" 
-                      style={{ 
-                        fontSize: '11px',
-                        color: '#8e8ea0',
-                        fontStyle: 'italic',
-                        marginTop: '2px',
-                      }}
-                    >
+                    <Typography variant="pi" style={{ fontSize: '11px', color: '#8e8ea0', fontStyle: 'italic', marginTop: '2px' }}>
                       Sending...
                     </Typography>
                   )}
 
-                  <div
-                    style={{
-                      maxHeight: isExpanded ? '50px' : '0',
-                      overflow: 'hidden',
-                      transition: 'max-height 0.3s ease, opacity 0.3s ease',
-                      opacity: isExpanded ? 1 : 0,
-                    }}
-                  >
+                  <div style={{ maxHeight: isExpanded ? '50px' : '0', overflow: 'hidden', transition: 'max-height 0.3s ease, opacity 0.3s ease', opacity: isExpanded ? 1 : 0 }}>
                     <Flex gap={2} alignItems="center" style={{ paddingTop: '4px' }}>
                       {isOutbound && (
-                        <Typography 
-                          variant="pi" 
-                          style={{ 
-                            fontSize: '11px',
-                            color: isSending ? '#ff9800' : '#4caf50',
-                            fontWeight: '500',
-                          }}
-                        >
+                        <Typography variant="pi" style={{ fontSize: '11px', color: isSending ? '#ffa500' : '#5cb176', fontWeight: '500' }}>
                           {isSending ? 'Sending...' : 'Sent'}
                         </Typography>
                       )}
-                      <Typography 
-                        variant="pi" 
-                        textColor="neutral600" 
-                        style={{ 
-                          fontSize: '11px',
-                        }}
-                      >
+                      <Typography variant="pi" textColor="neutral600" style={{ fontSize: '11px' }}>
                         {formatDetailedTime(m.datetime)}
                       </Typography>
                     </Flex>
