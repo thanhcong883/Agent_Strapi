@@ -64,6 +64,15 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
         filters,
         sort: { datetime: 'desc' },
         limit: Number(limit),
+        populate: {
+          conversation: {
+            populate: {
+              conversation_members: {
+                populate: ['customer']
+              }
+            }
+          }
+        }
       });
 
       const reversed = Array.isArray(messages) ? messages.reverse() : [];

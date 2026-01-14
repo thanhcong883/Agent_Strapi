@@ -13,13 +13,42 @@ interface Conversation {
   conversation_members?: any[];
 }
 
+interface Customer {
+  id?: number;
+  documentId?: string;
+  platform_user_id?: string | number;
+  name?: string;
+  avatar?: string;
+  [k: string]: any;
+}
+
+interface ConversationMember {
+  id?: number;
+  documentId?: string;
+  role?: string;
+  createdAt?: string;
+  customer?: Customer | null;
+  [k: string]: any;
+}
+
+interface ConversationRef {
+  id?: number;
+  documentId?: string;
+  platform_conv_id?: string;
+  title?: string;
+  conversation_members?: ConversationMember[] | null;
+  [k: string]: any;
+}
+
 interface Message {
   id: number;
   sender_type?: string;
-  sender_id?: string;
+  sender_id?: string | number | null;
   content?: string;
   datetime?: string;
-  message_status?: 'wait' | 'sent';
+  message_status?: 'wait' | 'sent' | string;
+  conversation?: ConversationRef | null;
+  [k: string]: any;
 }
 
 interface Props {
@@ -209,10 +238,10 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
   const refreshNewMessages = async (conversationId: number) => {
     try {
       console.log('Checking for new messages...');
-      
+
       const currentMessageCount = messagesRef.current.length;
       const limitToFetch = Math.max(currentMessageCount, INITIAL_LOAD);
-      
+
       const res = await get(`/${PLUGIN_ID}/conversations/${conversationId}/messages?limit=${limitToFetch}`);
       const payload = res?.data || res;
       const data = payload?.data || payload || [];
@@ -225,10 +254,10 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
       let hasNewMessages = false;
 
       const updatedMessages = [...messagesRef.current];
-      
+
       latestMessages.forEach((latestMsg) => {
         const existingMsg = currentMessagesMap.get(latestMsg.id);
-        
+
         if (!existingMsg) {
           updatedMessages.push(latestMsg);
           hasChanges = true;
@@ -256,11 +285,11 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
 
         setMessages(updatedMessages);
         messagesRef.current = updatedMessages;
-        
+
         if (hasNewMessages) {
           shouldScrollToBottomRef.current = true;
         }
-        
+
         console.log(`✓ Updated ${updatedMessages.length} total messages`);
       } else {
         console.log('No changes detected');
@@ -284,6 +313,70 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
       hour: '2-digit',
       minute: '2-digit',
     });
+  };
+
+  const getCustomerInfo = (message: Message) => {
+    if (!message || message.sender_type === 'bot') return null;
+
+    const members = message.conversation?.conversation_members || [];
+    const senderRaw = message.sender_id ?? '';
+    const senderStr = String(senderRaw).trim();
+
+    if (!members || members.length === 0) return null;
+
+    for (const m of members) {
+      const c = m?.customer;
+      if (!c) continue;
+      if (c.platform_user_id && String(c.platform_user_id) === senderStr) return c;
+    }
+
+    for (const m of members) {
+      const c = m?.customer;
+      if (!c) continue;
+      if (c.id !== undefined && String(c.id) === senderStr) return c;
+    }
+
+    for (const m of members) {
+      const c = m?.customer;
+      if (!c) continue;
+      if (c.documentId && String(c.documentId) === senderStr) return c;
+    }
+
+    const conv = message.conversation;
+    if (conv && (conv as any).title) {
+      return {
+        id: undefined,
+        name: (conv as any).title,
+        platform_user_id: (conv as any).platform_conv_id ?? undefined,
+      } as any;
+    }
+
+    return null;
+  };
+
+
+  const getAvatarPlaceholder = (name?: string) => {
+    if (!name) return '?';
+    const words = name.trim().split(' ');
+    if (words.length >= 2) {
+      return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
+
+  const getAvatarColor = (name?: string) => {
+    if (!name) return '#4945ff';
+    const colors = [
+      '#4945ff', '#f44336', '#e91e63', '#9c27b0', '#673ab7',
+      '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688',
+      '#4caf50', '#8bc34a', '#cddc39', '#ffc107', '#ff9800',
+      '#ff5722', '#795548', '#607d8b'
+    ];
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
   };
 
   if (!conversation) {
@@ -349,52 +442,125 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
               const isExpanded = expandedMessageId === m.id;
               const isSending = m.message_status === 'wait';
 
+              const customer = getCustomerInfo(m);
+              const customerName = customer?.name ?? (m.sender_type === 'bot' ? 'Bot' : 'Unknown User');
+              const avatarUrl = customer?.avatar ?? undefined;
+
               return (
-                <div key={`${m.id}-${index}`} style={{ display: 'flex', flexDirection: 'column', alignItems: align, gap: 4 }}>
-                  <Box
-                    padding={3}
-                    onClick={() => handleMessageClick(m.id)}
-                    style={{
-                      background: isOutbound ? '#4285f4' : '#ffffff',
-                      color: isOutbound ? '#ffffff' : '#32324d',
-                      borderRadius: '18px',
-                      maxWidth: '70%',
-                      boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
-                      borderTopLeftRadius: isOutbound ? '18px' : '4px',
-                      borderTopRightRadius: isOutbound ? '4px' : '18px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                    }}
-                    onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
-                      e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.15)';
-                    }}
-                    onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
-                      e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.1)';
-                    }}
-                  >
-                    <Typography variant="omega" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'inherit' }}>
-                      {m.content}
-                    </Typography>
-                  </Box>
+                <div key={`${m.id}-${index}`} style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: align }}>
+                  {!isOutbound ? (
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                      {/* avatar */}
+                      <div style={{ width: 40, flexShrink: 0 }}>
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={customerName}
+                            style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', display: 'block' }}
+                          />
+                        ) : (
+                          <div style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 600,
+                            color: '#fff',
+                            background: getAvatarColor(customerName),
+                            fontSize: 14,
+                          }}>
+                            {getAvatarPlaceholder(customerName)}
+                          </div>
+                        )}
+                      </div>
 
-                  {isOutbound && isSending && !isExpanded && (
-                    <Typography variant="pi" style={{ fontSize: '11px', color: '#8e8ea0', fontStyle: 'italic', marginTop: '2px' }}>
-                      Sending...
-                    </Typography>
-                  )}
+                      {/*  name + bubble */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 'calc(100% - 56px)' }}>
+                        <Typography variant="pi" style={{ fontSize: 13, color: '#32324d', fontWeight: 600 }}>
+                          {customerName}
+                        </Typography>
 
-                  <div style={{ maxHeight: isExpanded ? '50px' : '0', overflow: 'hidden', transition: 'max-height 0.3s ease, opacity 0.3s ease', opacity: isExpanded ? 1 : 0 }}>
-                    <Flex gap={2} alignItems="center" style={{ paddingTop: '4px' }}>
-                      {isOutbound && (
-                        <Typography variant="pi" style={{ fontSize: '11px', color: isSending ? '#ffa500' : '#5cb176', fontWeight: '500' }}>
-                          {isSending ? 'Sending...' : 'Sent'}
+                        <Box
+                          padding={3}
+                          onClick={() => handleMessageClick(m.id)}
+                          style={{
+                            background: '#ffffff',
+                            color: '#32324d',
+                            borderRadius: '12px',
+                            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                            maxWidth: '100%',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s ease',
+                          }}
+                          onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
+                            (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 4px rgba(0,0,0,0.08)';
+                          }}
+                          onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
+                            (e.currentTarget as HTMLDivElement).style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)';
+                          }}
+                        >
+                          <Typography variant="omega" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'inherit' }}>
+                            {m.content}
+                          </Typography>
+                        </Box>
+
+                        <div style={{ maxHeight: isExpanded ? 50 : 0, overflow: 'hidden', transition: 'max-height 0.3s ease, opacity 0.3s ease', opacity: isExpanded ? 1 : 0 }}>
+                          <Flex gap={2} alignItems="center" style={{ paddingTop: 4 }}>
+                            <Typography variant="pi" textColor="neutral600" style={{ fontSize: 11 }}>
+                              {formatDetailedTime(m.datetime)}
+                            </Typography>
+                          </Flex>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                      <Box
+                        padding={3}
+                        onClick={() => handleMessageClick(m.id)}
+                        style={{
+                          background: '#4285f4',
+                          color: '#ffffff',
+                          borderRadius: 18,
+                          maxWidth: '70%',
+                          boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                          borderTopLeftRadius: 18,
+                          borderTopRightRadius: 4,
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                        }}
+                        onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
+                          (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 4px rgba(0,0,0,0.15)';
+                        }}
+                        onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
+                          (e.currentTarget as HTMLDivElement).style.boxShadow = '0 1px 2px rgba(0,0,0,0.1)';
+                        }}
+                      >
+                        <Typography variant="omega" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#fff' }}>
+                          {m.content}
+                        </Typography>
+                      </Box>
+
+                      {isSending && !isExpanded && (
+                        <Typography variant="pi" style={{ fontSize: 11, color: '#8e8ea0', fontStyle: 'italic', marginTop: 2 }}>
+                          Sending...
                         </Typography>
                       )}
-                      <Typography variant="pi" textColor="neutral600" style={{ fontSize: '11px' }}>
-                        {formatDetailedTime(m.datetime)}
-                      </Typography>
-                    </Flex>
-                  </div>
+
+                      <div style={{ maxHeight: isExpanded ? 50 : 0, overflow: 'hidden', transition: 'max-height 0.3s ease, opacity 0.3s ease', opacity: isExpanded ? 1 : 0 }}>
+                        <Flex gap={2} alignItems="center" style={{ paddingTop: 4 }}>
+                          <Typography variant="pi" style={{ fontSize: 11, color: isSending ? '#ffa500' : '#5cb176', fontWeight: 500 }}>
+                            {isSending ? 'Sending...' : 'Sent'}
+                          </Typography>
+                          <Typography variant="pi" textColor="neutral600" style={{ fontSize: 11 }}>
+                            {formatDetailedTime(m.datetime)}
+                          </Typography>
+                        </Flex>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
