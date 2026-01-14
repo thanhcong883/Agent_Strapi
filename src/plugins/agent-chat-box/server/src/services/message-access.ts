@@ -91,9 +91,7 @@ export default ({ strapi }) => ({
                 },
             ];
 
-            const webhookUrl =
-                process.env.OUTBOUND_WEBHOOK_URL ||
-                'https://agent-dev.data.irsocial.vn/webhook/7843cf43-2a5c-4ef5-9090-24a3d79f5532';
+            const webhookUrl = process.env.OUTBOUND_WEBHOOK_URL;
 
             strapi.log.info(`Sending outbound webhook for conversation ${conversationId}: ${JSON.stringify(payload)}`);
 
