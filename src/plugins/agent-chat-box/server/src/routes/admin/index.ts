@@ -33,14 +33,6 @@ export default () => ({
         policies: [],
       },
     },
-    {
-      method: 'POST',
-      path: '/test-notification',
-      handler: 'admin.testNotification',
-      config: {
-        policies: [],
-      },
-    },
   ],
 
 });

@@ -46,10 +46,6 @@ export const useWebSocket = (
       console.log(' WebSocket connected:', socket.id);
       setConnected(true);
       
-      socket.emit('authenticate', {
-        userId: 1, 
-        username: 'admin',
-      });
     });
 
     socket.on('disconnect', (reason: any) => {

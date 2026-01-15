@@ -1,15 +1,17 @@
-
-import React, { useMemo, useState } from 'react';
-import { Box, Typography, TextInput, Flex, Badge } from '@strapi/design-system';
+import React, { useMemo, useState, useEffect } from 'react';
+import { Box, Typography, TextInput, Flex } from '@strapi/design-system';
 import { Search } from '@strapi/icons';
 import { useNotifications } from '../contexts/NotificationContext';
+import { useFetchClient } from '@strapi/strapi/admin';
+
+const PLUGIN_ID = 'agent-chat-box';
 
 interface Conversation {
   id: number;
   title?: string | null;
   last_message_preview?: string | null;
   conversation_members?: any[];
-  updatedAt?: string; 
+  updatedAt?: string;
 }
 
 interface Props {
@@ -26,7 +28,8 @@ const ConversationsList: React.FC<Props> = ({
   onSelectConversation,
 }) => {
   const [search, setSearch] = useState('');
-  const { unreadCounts, lastMessageTimes } = useNotifications(); 
+  const { unreadCounts, lastMessageTimes, updateLastMessageTime } = useNotifications();
+  const { get } = useFetchClient();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -38,12 +41,45 @@ const ConversationsList: React.FC<Props> = ({
     });
   }, [conversations, search]);
 
+  useEffect(() => {
+    let mounted = true;
+
+    const toFetch = filtered
+      .map((c) => c.id)
+      .filter((id) => id !== undefined && !lastMessageTimes[id]);
+
+    if (toFetch.length === 0) return;
+
+    (async () => {
+      for (const convId of toFetch) {
+        if (!mounted) return;
+        try {
+          const res = await get(`/${PLUGIN_ID}/conversations/${convId}/messages?limit=1`);
+          const payload = res?.data || res;
+          const data = payload?.data || payload || [];
+          if (Array.isArray(data) && data.length > 0) {
+            const msg = data[0];
+            const dt = msg?.datetime ?? msg?.publishedAt ?? null;
+            if (dt) {
+              updateLastMessageTime(convId, dt);
+            }
+          }
+        } catch (e) {
+        }
+      }
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, [filtered, lastMessageTimes, get, updateLastMessageTime]);
+
   const formatTime = (conversationId: number, fallbackDate?: string | null) => {
     const lastMsgTime = lastMessageTimes[conversationId];
     const dateStr = lastMsgTime || fallbackDate;
-    
+
     if (!dateStr) return '';
-    
+
     const d = new Date(dateStr);
     const now = new Date();
     const diff = now.getTime() - d.getTime();
@@ -101,7 +137,7 @@ const ConversationsList: React.FC<Props> = ({
             const customerName =
               conv.conversation_members?.[0]?.customer?.name || 'Unknown User';
             const displayTitle = conv.title || customerName;
-            const unreadCount = unreadCounts[conv.id] || 0; 
+            const unreadCount = unreadCounts[conv.id] || 0;
 
             return (
               <Box
@@ -114,10 +150,10 @@ const ConversationsList: React.FC<Props> = ({
                   transition: 'background 0.15s',
                 }}
                 onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
-                  if (!isSelected) e.currentTarget.style.background = '#f7f9fc';
+                  if (!isSelected) (e.currentTarget as HTMLDivElement).style.background = '#f7f9fc';
                 }}
                 onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
-                  if (!isSelected) e.currentTarget.style.background = '#ffffff';
+                  if (!isSelected) (e.currentTarget as HTMLDivElement).style.background = '#ffffff';
                 }}
                 onClick={() => onSelectConversation(conv)}
               >
@@ -137,11 +173,11 @@ const ConversationsList: React.FC<Props> = ({
                         fontWeight: 'bold',
                         fontSize: '18px',
                         flexShrink: 0,
-                        position: 'relative', 
+                        position: 'relative',
                       }}
                     >
                       {displayTitle.charAt(0).toUpperCase()}
-                      
+
                       {unreadCount > 0 && (
                         <div
                           style={{
@@ -192,7 +228,6 @@ const ConversationsList: React.FC<Props> = ({
                           fontWeight: unreadCount > 0 ? 600 : 400,
                         }}
                       >
-                        {/* {conv.last_message_preview || 'No messages yet'} */}
                       </Typography>
                     </Box>
                   </Flex>
@@ -209,7 +244,7 @@ const ConversationsList: React.FC<Props> = ({
                     >
                       {formatTime(conv.id, conv.updatedAt)}
                     </Typography>
-                    
+
                     {unreadCount > 0 && (
                       <div
                         style={{

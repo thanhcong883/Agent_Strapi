@@ -45,12 +45,6 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             datetime = new Date();
           }
 
-          strapi.log.info(`📨 Processing message from user ${platform_user_id}`);
-          strapi.log.debug(`   customer_name: "${customer_name}"`);
-          strapi.log.debug(`   conversation_title: "${conversation_title}"`);
-          strapi.log.debug(`   conversation_type: "${conversation_type}"`);
-          strapi.log.debug(`   account_id: "${account_id_str}"`);
-
           if (!platform_user_id || !content) {
             results.push({
               ok: false,
