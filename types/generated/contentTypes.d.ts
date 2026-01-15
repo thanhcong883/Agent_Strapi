@@ -528,7 +528,8 @@ export interface ApiConversationConversation
     platform: Schema.Attribute.Relation<'manyToOne', 'api::platform.platform'>;
     platform_conv_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
-    time_to_use_agent: Schema.Attribute.DateTime;
+    time_to_use_agent: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'0'>;
     title: Schema.Attribute.String;
     type: Schema.Attribute.Enumeration<['group', 'private', 'supergroup']>;
     updatedAt: Schema.Attribute.DateTime;

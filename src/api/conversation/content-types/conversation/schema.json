@@ -53,7 +53,8 @@
       "type": "boolean"
     },
     "time_to_use_agent": {
-      "type": "datetime"
+      "type": "string",
+      "default": "0"
     }
   }
 }
