@@ -110,6 +110,30 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async testNotification(ctx) {
+    try {
+      const testData = {
+        messageId: 999,
+        conversationId: 1,
+        customerId: 1,
+        senderType: 'customer',
+        content: 'Test notification message',
+        datetime: new Date().toISOString(),
+      };
+
+      strapi.plugin('agent-chat-box').service('websocket').emitNewMessage(testData);
+
+      return ctx.send({
+        ok: true,
+        message: 'Test notification sent via WebSocket',
+        data: testData,
+      });
+    } catch (error) {
+      strapi.log.error('Error sending test notification:', error);
+      return ctx.internalServerError('Failed to send test notification');
+    }
+  },
+
 
 });
 

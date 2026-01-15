@@ -1,12 +1,15 @@
+
 import React, { useMemo, useState } from 'react';
-import { Box, Typography, TextInput, Flex } from '@strapi/design-system';
+import { Box, Typography, TextInput, Flex, Badge } from '@strapi/design-system';
 import { Search } from '@strapi/icons';
+import { useNotifications } from '../contexts/NotificationContext';
 
 interface Conversation {
   id: number;
   title?: string | null;
   last_message_preview?: string | null;
   conversation_members?: any[];
+  updatedAt?: string; 
 }
 
 interface Props {
@@ -23,6 +26,7 @@ const ConversationsList: React.FC<Props> = ({
   onSelectConversation,
 }) => {
   const [search, setSearch] = useState('');
+  const { unreadCounts, lastMessageTimes } = useNotifications(); 
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -34,15 +38,24 @@ const ConversationsList: React.FC<Props> = ({
     });
   }, [conversations, search]);
 
-  const formatTime = (dateStr?: string | null) => {
+  const formatTime = (conversationId: number, fallbackDate?: string | null) => {
+    const lastMsgTime = lastMessageTimes[conversationId];
+    const dateStr = lastMsgTime || fallbackDate;
+    
     if (!dateStr) return '';
+    
     const d = new Date(dateStr);
     const now = new Date();
     const diff = now.getTime() - d.getTime();
+    const minutes = Math.floor(diff / (1000 * 60));
+    const hours = Math.floor(diff / (1000 * 60 * 60));
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 
-    if (days === 0) return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
     if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days}d ago`;
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
@@ -88,6 +101,7 @@ const ConversationsList: React.FC<Props> = ({
             const customerName =
               conv.conversation_members?.[0]?.customer?.name || 'Unknown User';
             const displayTitle = conv.title || customerName;
+            const unreadCount = unreadCounts[conv.id] || 0; 
 
             return (
               <Box
@@ -109,6 +123,7 @@ const ConversationsList: React.FC<Props> = ({
               >
                 <Flex justifyContent="space-between" alignItems="flex-start">
                   <Flex gap={3} style={{ flex: 1, minWidth: 0 }}>
+                    {/* Avatar */}
                     <Box
                       style={{
                         width: '48px',
@@ -122,15 +137,39 @@ const ConversationsList: React.FC<Props> = ({
                         fontWeight: 'bold',
                         fontSize: '18px',
                         flexShrink: 0,
+                        position: 'relative', 
                       }}
                     >
                       {displayTitle.charAt(0).toUpperCase()}
+                      
+                      {unreadCount > 0 && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: -2,
+                            right: -2,
+                            background: '#f44336',
+                            color: 'white',
+                            borderRadius: '10px',
+                            minWidth: '20px',
+                            height: '20px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            padding: '0 5px',
+                            border: '2px solid white',
+                          }}
+                        >
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </div>
+                      )}
                     </Box>
 
-                    {/* Title + Preview */}
                     <Box style={{ flex: 1, minWidth: 0 }}>
                       <Typography
-                        fontWeight="semiBold"
+                        fontWeight={unreadCount > 0 ? 'bold' : 'semiBold'}
                         style={{
                           color: isSelected ? '#4285f4' : '#32324d',
                           overflow: 'hidden',
@@ -150,6 +189,7 @@ const ConversationsList: React.FC<Props> = ({
                           whiteSpace: 'nowrap',
                           marginTop: '4px',
                           fontSize: '13px',
+                          fontWeight: unreadCount > 0 ? 600 : 400,
                         }}
                       >
                         {/* {conv.last_message_preview || 'No messages yet'} */}
@@ -157,17 +197,39 @@ const ConversationsList: React.FC<Props> = ({
                     </Box>
                   </Flex>
 
-                  <Typography
-                    variant="pi"
-                    textColor={isSelected ? 'primary600' : 'neutral600'}
-                    style={{
-                      flexShrink: 0,
-                      marginLeft: '8px',
-                      fontSize: '12px',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                  </Typography>
+                  <Flex direction="column" alignItems="flex-end" gap={1}>
+                    <Typography
+                      variant="pi"
+                      textColor={isSelected ? 'primary600' : 'neutral600'}
+                      style={{
+                        flexShrink: 0,
+                        fontSize: '12px',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {formatTime(conv.id, conv.updatedAt)}
+                    </Typography>
+                    
+                    {unreadCount > 0 && (
+                      <div
+                        style={{
+                          background: '#4285f4',
+                          color: 'white',
+                          borderRadius: '10px',
+                          minWidth: '20px',
+                          height: '20px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '11px',
+                          fontWeight: 'bold',
+                          padding: '0 6px',
+                        }}
+                      >
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </div>
+                    )}
+                  </Flex>
                 </Flex>
               </Box>
             );

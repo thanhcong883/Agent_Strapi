@@ -7,11 +7,12 @@ import ConversationsList from '../components/ConversationsList';
 import MessagesPanel from '../components/MessagesPanel';
 import MessageInput from '../components/MessageInput';
 import { PLUGIN_ID } from '../pluginId';
+import { NotificationProvider } from '../contexts/NotificationContext';
 
 interface Platform { id: number; name: string; }
 interface Conversation { id: number; title?: string | null; }
 
-const HomePage = () => {
+const HomePageContent = () => {
   const [platforms, setPlatforms] = useState<Platform[]>([]);
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -196,6 +197,14 @@ const HomePage = () => {
         </Box>
       </Page.Main>
     </Layouts.Root>
+  );
+};
+
+const HomePage = () => {
+  return (
+    <NotificationProvider>
+      <HomePageContent />
+    </NotificationProvider>
   );
 };
 

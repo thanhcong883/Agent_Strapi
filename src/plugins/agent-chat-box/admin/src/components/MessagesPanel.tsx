@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Box, Typography, Flex } from '@strapi/design-system';
 import { useFetchClient } from '@strapi/strapi/admin';
+import { useNotifications } from '../contexts/NotificationContext';
 
 const PLUGIN_ID = 'agent-chat-box';
 const INITIAL_LOAD = 20;
@@ -57,6 +58,7 @@ interface Props {
 }
 
 const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
+  const { markAsRead, setCurrentConversation } = useNotifications();
   const { get } = useFetchClient();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -83,6 +85,11 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
 
       if (isNewConversation) {
         console.log(`\n=== Switching to conversation ${conversation.id} ===`);
+
+        setCurrentConversation(conversation.id);
+
+        markAsRead(conversation.id);
+
         shouldScrollToBottomRef.current = true;
         setHasMoreMessages(null);
         setMessages([]);
@@ -97,8 +104,9 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
     } else {
       setMessages([]);
       currentConversationIdRef.current = null;
+      setCurrentConversation(null);
     }
-  }, [conversation?.id, refreshTrigger]);
+  }, [conversation?.id, refreshTrigger, markAsRead, setCurrentConversation]);
 
   // Auto-refresh every 3 seconds
   useEffect(() => {
