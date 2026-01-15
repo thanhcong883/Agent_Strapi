@@ -528,11 +528,13 @@ export interface ApiConversationConversation
     platform: Schema.Attribute.Relation<'manyToOne', 'api::platform.platform'>;
     platform_conv_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
+    time_to_use_agent: Schema.Attribute.DateTime;
     title: Schema.Attribute.String;
     type: Schema.Attribute.Enumeration<['group', 'private', 'supergroup']>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    use_agent: Schema.Attribute.Boolean;
   };
 }
 

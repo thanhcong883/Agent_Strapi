@@ -77,7 +77,7 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const reversed = Array.isArray(messages) ? messages.reverse() : [];
 
-      strapi.log.info(`Returning ${reversed.length} messages (chronological)`);
+      strapi.log.info(`Returning ${reversed.length} messages`);
 
       return ctx.send({ data: reversed });
     } catch (error) {

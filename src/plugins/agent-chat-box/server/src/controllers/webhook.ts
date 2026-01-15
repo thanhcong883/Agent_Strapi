@@ -1,6 +1,221 @@
 import type { Core } from '@strapi/strapi';
 
 const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
+
+  async syncMessage(ctx: any) {
+    try {
+      const expected = process.env.WEBHOOK_SHARED_SECRET || '';
+      if (expected) {
+        const secretHeader = ctx.request.header?.['x-webhook-secret'];
+        if (secretHeader !== expected) {
+          return ctx.unauthorized('Invalid webhook secret');
+        }
+      }
+
+      const body = ctx.request.body;
+      const items = Array.isArray(body) ? body : [body];
+      const results: any[] = [];
+
+      for (const item of items) {
+        try {
+          const {
+            platform_user_id,
+            name,
+            platform_id: platform_id_raw,
+            platform_conv_id,
+            type,
+            title,
+            account_id: account_id_raw,
+            platform_msg_id,
+            content,
+            sender_type = 'customer',
+            sender_time,
+          } = item;
+
+          const platform_id = platform_id_raw ? Number(platform_id_raw) : null;
+          const account_id_str = account_id_raw ? String(account_id_raw) : null;
+          const customer_name = name || platform_user_id;
+          const conversation_type = type || 'private';
+          const conversation_title = title ? title.trim() : (name || platform_user_id);
+
+          let datetime: Date;
+          if (sender_time) {
+            datetime = new Date(Number(sender_time) * 1000);
+          } else {
+            datetime = new Date();
+          }
+
+          strapi.log.info(`📨 Processing message from user ${platform_user_id}`);
+          strapi.log.debug(`   customer_name: "${customer_name}"`);
+          strapi.log.debug(`   conversation_title: "${conversation_title}"`);
+          strapi.log.debug(`   conversation_type: "${conversation_type}"`);
+          strapi.log.debug(`   account_id: "${account_id_str}"`);
+
+          if (!platform_user_id || !content) {
+            results.push({
+              ok: false,
+              reason: 'missing_required_fields',
+              required: ['platform_user_id', 'content'],
+              payload: item,
+            });
+            continue;
+          }
+
+          let platform = null;
+          if (platform_id) {
+            platform = await strapi.db.query('api::platform.platform').findOne({
+              where: { id: platform_id },
+            });
+          }
+
+          if (!platform) {
+            results.push({
+              ok: false,
+              reason: 'platform_not_found',
+              note: `Platform with id=${platform_id} not found. Please create it first.`,
+              payload: item,
+            });
+            continue;
+          }
+
+          let customer = await strapi.db.query('api::customer.customer').findOne({
+            where: {
+              platform_user_id,
+              platform: platform.id,
+            },
+          });
+
+          if (!customer) {
+            customer = await strapi.db.query('api::customer.customer').create({
+              data: {
+                platform_user_id,
+                name: customer_name,
+                platform: platform.id,
+              },
+            });
+            strapi.log.info(`✅ Created new customer: ${customer.id} (${customer.name})`);
+          } else {
+            if (name && customer.name !== name) {
+              customer = await strapi.db.query('api::customer.customer').update({
+                where: { id: customer.id },
+                data: { name: name },
+              });
+              strapi.log.info(`✅ Updated customer name: ${customer.id} → "${name}"`);
+            }
+          }
+
+          let account = null;
+          if (account_id_str) {
+            account = await strapi.db.query('api::account.account').findOne({
+              where: { account_id: account_id_str },
+            });
+
+            if (!account) {
+              strapi.log.warn(`⚠️ Account with account_id="${account_id_str}" not found`);
+            } else {
+              strapi.log.info(`✅ Found account: ${account.id} (account_id: ${account.account_id})`);
+            }
+          }
+
+          let conversation = null;
+
+          if (platform_conv_id) {
+            conversation = await strapi.db.query('api::conversation.conversation').findOne({
+              where: {
+                platform_conv_id,
+                platform: platform.id,
+              },
+            });
+          }
+
+          if (!conversation) {
+            conversation = await strapi.db.query('api::conversation.conversation').create({
+              data: {
+                type: conversation_type,
+                platform_conv_id: platform_conv_id || `${platform.id}_${customer.id}_${Date.now()}`,
+                title: conversation_title,
+                platform: platform.id,
+                account: account?.id || null,
+              },
+            });
+          }
+
+          const member = await strapi.db.query('api::conversation-member.conversation-member').findOne({
+            where: {
+              customer: customer.id,
+              conversation: conversation.id,
+            },
+          });
+
+          if (!member) {
+            await strapi.db.query('api::conversation-member.conversation-member').create({
+              data: {
+                role: 'customer',
+                conversation: conversation.id,
+                customer: customer.id,
+              },
+            });
+            strapi.log.info(` Added customer ${customer.id} to conversation ${conversation.id}`);
+          }
+
+          const datetimeIso = datetime.toISOString();
+
+          const message = await strapi.db.query('api::message.message').create({
+            data: {
+              conversation: conversation.id,
+              sender_type,
+              sender_id: platform_user_id,
+              platform_msg_id,
+              content,
+              datetime: datetimeIso,
+              publishedAt: datetimeIso,
+              message_status: 'sent',
+            },
+          });
+
+          strapi.log.info(` Created message ${message.id} in conversation ${conversation.id}`);
+
+          strapi.eventHub.emit('message:new', {
+            messageId: message.id,
+            conversationId: conversation.id,
+            customerId: customer.id,
+            senderType: sender_type,
+            content,
+            datetime: message.datetime,
+          });
+
+          results.push({
+            ok: true,
+            action: 'synced',
+            data: {
+              customerId: customer.id,
+              customerName: customer.name,
+              conversationId: conversation.id,
+              conversationType: conversation.type,
+              conversationTitle: conversation.title,
+              accountId: conversation.account,
+              messageId: message.id,
+            },
+          });
+
+        } catch (itemError) {
+          strapi.log.error(' Error processing sync-message item:', itemError);
+          results.push({
+            ok: false,
+            reason: 'processing_error',
+            error: itemError.message,
+            payload: item,
+          });
+        }
+      }
+
+      return ctx.send({ data: results });
+    } catch (err) {
+      strapi.log.error(' Error in syncMessage:', err);
+      return ctx.internalServerError('Failed to sync message');
+    }
+  },
+
   async receiveMessageStatus(ctx: any) {
     try {
       const expected = process.env.WEBHOOK_SHARED_SECRET || '';
@@ -97,7 +312,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           id: messageRecord.id,
           conversation_id: messageRecord.conversation,
         });
-      } 
+      }
 
       return ctx.send({ data: results });
     } catch (err) {

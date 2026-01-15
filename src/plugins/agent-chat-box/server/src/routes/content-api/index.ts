@@ -2,13 +2,17 @@ export default () => ({
   type: 'content-api',
   routes: [
     {
+      method: 'POST',
+      path: '/webhook/sync-message',
+      handler: 'webhook.syncMessage',
+      config: { auth: false },
+    },
+    
+    {
       method: 'PUT',
       path: '/webhook/message-status',
       handler: 'webhook.receiveMessageStatus',
-      config: {
-        policies: [],
-        auth: false,
-      },
+      config: { auth: false },
     },
   ],
 });

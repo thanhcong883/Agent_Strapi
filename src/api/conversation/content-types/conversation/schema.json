@@ -48,6 +48,12 @@
       "relation": "oneToMany",
       "target": "api::message.message",
       "mappedBy": "conversation"
+    },
+    "use_agent": {
+      "type": "boolean"
+    },
+    "time_to_use_agent": {
+      "type": "datetime"
     }
   }
 }
