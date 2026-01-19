@@ -14,7 +14,7 @@ const websocket = ({ strapi }: { strapi: Core.Strapi }) => ({
 
     io = new SocketIOServer(httpServer, {
       cors: {
-        origin: process.env.ADMIN_URL || 'http://localhost:1337',
+        origin: process.env.ADMIN_URL,
         methods: ['GET', 'POST'],
         credentials: true,
       },

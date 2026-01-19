@@ -7,11 +7,18 @@ export default () => ({
       handler: 'webhook.syncMessage',
       config: { auth: false },
     },
-    
+
     {
       method: 'PUT',
       path: '/webhook/message-status',
       handler: 'webhook.receiveMessageStatus',
+      config: { auth: false },
+    },
+
+    {
+      method: 'GET',
+      path: '/webhook/conversation/:id',
+      handler: 'webhook.getConversation',
       config: { auth: false },
     },
   ],

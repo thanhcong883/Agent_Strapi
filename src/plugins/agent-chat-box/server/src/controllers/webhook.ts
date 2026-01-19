@@ -87,14 +87,12 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
                 platform: platform.id,
               },
             });
-            strapi.log.info(`✅ Created new customer: ${customer.id} (${customer.name})`);
           } else {
             if (name && customer.name !== name) {
               customer = await strapi.db.query('api::customer.customer').update({
                 where: { id: customer.id },
                 data: { name: name },
               });
-              strapi.log.info(`✅ Updated customer name: ${customer.id} → "${name}"`);
             }
           }
 
@@ -105,9 +103,8 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             });
 
             if (!account) {
-              strapi.log.warn(`⚠️ Account with account_id="${account_id_str}" not found`);
+              strapi.log.warn(` Account with account_id="${account_id_str}" not found`);
             } else {
-              strapi.log.info(`✅ Found account: ${account.id} (account_id: ${account.account_id})`);
             }
           }
 
@@ -314,6 +311,50 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
       return ctx.internalServerError('Failed to process webhook callback');
     }
   },
+
+  async getConversation(ctx: any) {
+    try {
+      const expected = process.env.WEBHOOK_SHARED_SECRET || '';
+      if (expected) {
+        const secretHeader = ctx.request.header?.['x-webhook-secret'];
+        if (secretHeader !== expected) {
+          return ctx.unauthorized('Invalid webhook secret');
+        }
+      }
+
+      const { id } = ctx.params;
+
+      const conversationId = Number(id);
+      if (Number.isNaN(conversationId)) {
+        return ctx.badRequest('Invalid conversation ID');
+      }
+
+      const conversation = await strapi.db.query('api::conversation.conversation').findOne({
+        where: { id: conversationId },
+        populate: {
+          platform: true,
+          account: true,
+          conversation_members: {
+            populate: ['customer'],
+          },
+        },
+      });
+
+      if (!conversation) {
+        return ctx.notFound(`Conversation with id=${conversationId} not found`);
+      }
+
+      return ctx.send({
+        ok: true,
+        data: conversation,
+      });
+    } catch (err) {
+      strapi.log.error('Error in getConversation:', err);
+      return ctx.internalServerError('Failed to get conversation');
+    }
+  },
+
+
 });
 
 export default webhook;
