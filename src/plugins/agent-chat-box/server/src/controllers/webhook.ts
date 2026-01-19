@@ -365,7 +365,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
       }
 
       const { id } = ctx.params;
-      const { limit = 30, before } = ctx.query;
+      const { before } = ctx.query;
 
       const conversationId = Number(id);
       if (Number.isNaN(conversationId)) {
@@ -381,18 +381,36 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
       }
 
       const filters: any = { conversation: conversationId };
-
       if (before) {
         filters.datetime = { $lt: new Date(before) };
       }
 
-      const messages = await strapi.db.query('api::message.message').findMany({
+      const hasLimit = Object.prototype.hasOwnProperty.call(ctx.query ?? {}, 'limit');
+
+      const findOptions: any = {
         where: filters,
         orderBy: { datetime: 'desc' },
-        limit: Number(limit),
-      });
+      };
 
-      const reversed = messages.reverse();
+      if (hasLimit) {
+        const parsed = Number(ctx.query.limit);
+        if (Number.isNaN(parsed) || parsed < 0) {
+          return ctx.badRequest('Invalid limit');
+        }
+        findOptions.limit = parsed;
+      } else {
+        const maxFetchEnv = process.env.MAX_MESSAGES_FETCH;
+        if (maxFetchEnv) {
+          const cap = Number(maxFetchEnv);
+          if (!Number.isNaN(cap) && cap > 0) {
+            findOptions.limit = cap;
+          }
+        }
+      }
+
+      const messages = await strapi.db.query('api::message.message').findMany(findOptions);
+
+      const reversed = Array.isArray(messages) ? messages.reverse() : [];
 
       return ctx.send({
         ok: true,
@@ -400,7 +418,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
         meta: {
           conversationId,
           count: reversed.length,
-          limit: Number(limit),
+          limit: hasLimit ? Number(ctx.query.limit) : (findOptions.limit ?? 'all'),
         },
       });
     } catch (err) {
