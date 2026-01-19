@@ -50,7 +50,8 @@
       "mappedBy": "conversation"
     },
     "use_agent": {
-      "type": "boolean"
+      "type": "boolean",
+      "default": false
     },
     "time_to_use_agent": {
       "type": "string",

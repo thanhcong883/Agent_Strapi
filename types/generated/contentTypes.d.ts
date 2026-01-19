@@ -535,7 +535,7 @@ export interface ApiConversationConversation
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    use_agent: Schema.Attribute.Boolean;
+    use_agent: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
   };
 }
 

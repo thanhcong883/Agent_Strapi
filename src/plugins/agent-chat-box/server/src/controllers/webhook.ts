@@ -367,6 +367,8 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
       const { id } = ctx.params;
       const { before } = ctx.query;
 
+      const rawMessId = ctx.query?.mess_id ?? ctx.query?.messId ?? ctx.query?.message_id ?? ctx.query?.messageId ?? null;
+
       const conversationId = Number(id);
       if (Number.isNaN(conversationId)) {
         return ctx.badRequest('Invalid conversation ID');
@@ -381,8 +383,20 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
       }
 
       const filters: any = { conversation: conversationId };
+
       if (before) {
         filters.datetime = { $lt: new Date(before) };
+      }
+
+      let messIdNum: number | null = null;
+      if (rawMessId !== null && rawMessId !== undefined && String(rawMessId).trim() !== '') {
+        const parsed = Number(rawMessId);
+        if (!Number.isNaN(parsed)) {
+          messIdNum = parsed;
+          filters.id = { $gte: messIdNum };
+        } else {
+          return ctx.badRequest('Invalid mess_id (must be numeric)');
+        }
       }
 
       const hasLimit = Object.prototype.hasOwnProperty.call(ctx.query ?? {}, 'limit');
@@ -419,6 +433,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           conversationId,
           count: reversed.length,
           limit: hasLimit ? Number(ctx.query.limit) : (findOptions.limit ?? 'all'),
+          mess_id: messIdNum ?? null,
         },
       });
     } catch (err) {
@@ -426,6 +441,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
       return ctx.internalServerError('Failed to get messages');
     }
   },
+
 
 });
 
