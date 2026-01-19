@@ -4,7 +4,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
   async syncMessage(ctx: any) {
     try {
-      const expected = process.env.WEBHOOK_SHARED_SECRET || '';
+      const expected = process.env.WEBHOOK_SHARED_SECRET;
       if (expected) {
         const secretHeader = ctx.request.header?.['x-webhook-secret'];
         if (secretHeader !== expected) {
@@ -209,7 +209,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
   async receiveMessageStatus(ctx: any) {
     try {
-      const expected = process.env.WEBHOOK_SHARED_SECRET || '';
+      const expected = process.env.WEBHOOK_SHARED_SECRET;
       if (expected) {
         const secretHeader = ctx.request.header?.['x-webhook-secret'];
         if (secretHeader !== expected) {
@@ -314,7 +314,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
   async getConversation(ctx: any) {
     try {
-      const expected = process.env.WEBHOOK_SHARED_SECRET || '';
+      const expected = process.env.WEBHOOK_SHARED_SECRET;
       if (expected) {
         const secretHeader = ctx.request.header?.['x-webhook-secret'];
         if (secretHeader !== expected) {
@@ -356,7 +356,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
   async getMessages(ctx: any) {
     try {
-      const expected = process.env.WEBHOOK_SHARED_SECRET || '';
+      const expected = process.env.WEBHOOK_SHARED_SECRET;
       if (expected) {
         const secretHeader = ctx.request.header?.['x-webhook-secret'];
         if (secretHeader !== expected) {
