@@ -21,5 +21,12 @@ export default () => ({
       handler: 'webhook.getConversation',
       config: { auth: false },
     },
+
+    {
+      method: 'GET',
+      path: '/webhook/conversation/:id/messages',
+      handler: 'webhook.getMessages',
+      config: { auth: false },
+    },
   ],
 });

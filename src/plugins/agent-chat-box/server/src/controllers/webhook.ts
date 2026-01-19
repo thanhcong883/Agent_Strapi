@@ -354,6 +354,60 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async getMessages(ctx: any) {
+    try {
+      const expected = process.env.WEBHOOK_SHARED_SECRET || '';
+      if (expected) {
+        const secretHeader = ctx.request.header?.['x-webhook-secret'];
+        if (secretHeader !== expected) {
+          return ctx.unauthorized('Invalid webhook secret');
+        }
+      }
+
+      const { id } = ctx.params;
+      const { limit = 30, before } = ctx.query;
+
+      const conversationId = Number(id);
+      if (Number.isNaN(conversationId)) {
+        return ctx.badRequest('Invalid conversation ID');
+      }
+
+      const conversation = await strapi.db.query('api::conversation.conversation').findOne({
+        where: { id: conversationId },
+      });
+
+      if (!conversation) {
+        return ctx.notFound(`Conversation with id=${conversationId} not found`);
+      }
+
+      const filters: any = { conversation: conversationId };
+
+      if (before) {
+        filters.datetime = { $lt: new Date(before) };
+      }
+
+      const messages = await strapi.db.query('api::message.message').findMany({
+        where: filters,
+        orderBy: { datetime: 'desc' },
+        limit: Number(limit),
+      });
+
+      const reversed = messages.reverse();
+
+      return ctx.send({
+        ok: true,
+        data: reversed,
+        meta: {
+          conversationId,
+          count: reversed.length,
+          limit: Number(limit),
+        },
+      });
+    } catch (err) {
+      strapi.log.error('Error in getMessages:', err);
+      return ctx.internalServerError('Failed to get messages');
+    }
+  },
 
 });
 
