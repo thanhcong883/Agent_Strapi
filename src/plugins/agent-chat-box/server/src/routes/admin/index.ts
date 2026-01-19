@@ -33,6 +33,22 @@ export default () => ({
         policies: [],
       },
     },
+
+    {
+      method: 'GET',
+      path: '/unread-counts',
+      handler: 'admin.getUnreadCounts',
+      config: {
+        policies: [],
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/conversations/:conversationId/mark-read',
+      handler: 'admin.markConversationRead',
+      config: { policies: [] },
+    },
   ],
 
 });

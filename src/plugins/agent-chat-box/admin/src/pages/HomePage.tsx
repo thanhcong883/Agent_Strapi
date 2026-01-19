@@ -7,7 +7,7 @@ import ConversationsList from '../components/ConversationsList';
 import MessagesPanel from '../components/MessagesPanel';
 import MessageInput from '../components/MessageInput';
 import { PLUGIN_ID } from '../pluginId';
-import { NotificationProvider } from '../contexts/NotificationContext';
+import { useNotifications } from '../contexts/NotificationContext';
 
 interface Platform { id: number; name: string; }
 interface Conversation { id: number; title?: string | null; }
@@ -22,6 +22,7 @@ const HomePageContent = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const { get } = useFetchClient();
+  const { setCurrentConversation } = useNotifications();
 
   useEffect(() => {
     loadPlatforms();
@@ -42,6 +43,19 @@ const HomePageContent = () => {
 
     return () => clearInterval(interval);
   }, [selectedPlatform]);
+
+  useEffect(() => {
+    if (selectedConversation) {
+      console.log(' User opened conversation:', selectedConversation.id);
+      setCurrentConversation(selectedConversation.id);
+    } else {
+      setCurrentConversation(null);
+    }
+
+    return () => {
+      setCurrentConversation(null);
+    };
+  }, [selectedConversation, setCurrentConversation]);
 
   const loadPlatforms = async () => {
     setLoadingPlatforms(true);
@@ -200,12 +214,4 @@ const HomePageContent = () => {
   );
 };
 
-const HomePage = () => {
-  return (
-    <NotificationProvider>
-      <HomePageContent />
-    </NotificationProvider>
-  );
-};
-
-export default HomePage;
+export default HomePageContent;

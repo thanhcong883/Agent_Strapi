@@ -1,6 +1,7 @@
 import { PLUGIN_ID } from './pluginId';
 import { Initializer } from './components/Initializer';
 import { Message } from '@strapi/icons';
+import { initGlobalNotifications } from './utils/globalNotifications';
 
 export default {
   register(app: any) {
@@ -23,18 +24,32 @@ export default {
       isReady: false,
       name: PLUGIN_ID,
     });
+
+    console.log('🚀 Initializing global notifications for', PLUGIN_ID);
+    initGlobalNotifications();
   },
 
-  async registerTrads({ locales }: { locales: string[] }) {
-    return Promise.all(
-      locales.map(async (locale) => {
-        try {
-          const { default: data } = await import(`./translations/${locale}.json`);
-          return { data, locale };
-        } catch {
-          return { data: {}, locale };
-        }
+  async registerTrads(app: any) {
+    const { locales } = app;
+
+    const importedTranslations = await Promise.all(
+      (locales as string[]).map((locale) => {
+        return import(`./translations/${locale}.json`)
+          .then(({ default: data }) => {
+            return {
+              data: data, PLUGIN_ID,
+              locale,
+            };
+          })
+          .catch(() => {
+            return {
+              data: {},
+              locale,
+            };
+          });
       })
     );
+
+    return importedTranslations;
   },
 };

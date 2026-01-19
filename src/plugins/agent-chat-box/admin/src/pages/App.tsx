@@ -1,14 +1,16 @@
-import { Page } from '@strapi/strapi/admin';
-import { Routes, Route } from 'react-router-dom';
-
-import  HomePage  from './HomePage'
+import React from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { NotificationProvider } from '../contexts/NotificationContext';
+import HomePage from './HomePage';
 
 const App = () => {
   return (
-    <Routes>
-      <Route index element={<HomePage />} />
-      <Route path="*" element={<Page.Error />} />
-    </Routes>
+    <NotificationProvider>
+      
+      <Routes>
+        <Route index element={<HomePage />} />
+      </Routes>
+    </NotificationProvider>
   );
 };
 

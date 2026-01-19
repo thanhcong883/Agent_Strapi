@@ -1,0 +1,260 @@
+import { io, Socket } from 'socket.io-client';
+
+// Constants
+const STORAGE_KEY_UNREAD = 'agent-chat-box:unread-counts';
+const STORAGE_KEY_LAST_MSG = 'agent-chat-box:last-message-times';
+const STORAGE_KEY_CURRENT = 'agent-chat-box:current-conversation';
+const STYLE_ID = 'agent-chat-box-menu-badge';
+const PLUGIN_PATH = '/admin/plugins/agent-chat-box';
+
+interface UnreadCounts {
+  [conversationId: number]: number;
+}
+
+interface LastMessageTimes {
+  [conversationId: number]: string;
+}
+
+// Global singleton socket
+let globalSocket: Socket | null = null;
+let isInitialized = false;
+
+// Helper: Read from localStorage
+const readUnread = (): UnreadCounts => {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY_UNREAD);
+    return s ? JSON.parse(s) : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeUnread = (obj: UnreadCounts) => {
+  try {
+    localStorage.setItem(STORAGE_KEY_UNREAD, JSON.stringify(obj));
+    window.dispatchEvent(new CustomEvent('agent-chat-box:unread-changed', { detail: obj }));
+  } catch {}
+};
+
+const readLastMessageTimes = (): LastMessageTimes => {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY_LAST_MSG);
+    return s ? JSON.parse(s) : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeLastMessageTimes = (obj: LastMessageTimes) => {
+  try {
+    localStorage.setItem(STORAGE_KEY_LAST_MSG, JSON.stringify(obj));
+  } catch {}
+};
+
+// Helper: Build badge CSS
+const buildBadgeCss = (count: number) => {
+  const text = count > 99 ? '99+' : String(count);
+  return `
+    a[href="${PLUGIN_PATH}"]::after {
+      content: "${text}";
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #f44336;
+      color: white;
+      border-radius: 10px;
+      min-width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 0 6px;
+      border: 2px solid white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      z-index: 1;
+    }
+    a[href="${PLUGIN_PATH}"] {
+      position: relative;
+    }
+  `;
+};
+
+// Helper: Update badge in DOM
+const updateBadge = (counts: UnreadCounts) => {
+  let style = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
+  if (!style) {
+    style = document.createElement('style');
+    style.id = STYLE_ID;
+    document.head.appendChild(style);
+  }
+  
+  const total = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
+  style.innerHTML = total > 0 ? buildBadgeCss(total) : '';
+  
+  console.log('🔔 Badge updated:', total, 'unread messages');
+};
+
+// Sync unread counts from server
+const syncFromServer = async () => {
+  try {
+    const jwt = localStorage.getItem('jwtToken') || localStorage.getItem('token');
+    if (!jwt) {
+      console.warn('⚠️ No JWT token, skipping server sync');
+      return;
+    }
+
+    console.log('🔄 Syncing unread counts from server...');
+    const res = await fetch('/admin/api/agent-chat-box/unread-counts', {
+      headers: { Authorization: `Bearer ${jwt}` },
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    const payload = await res.json();
+    const serverCounts = payload?.data ?? payload ?? {};
+
+    if (serverCounts && Object.keys(serverCounts).length > 0) {
+      console.log('✅ Server unread counts:', serverCounts);
+      
+      // Merge với local, server là source of truth
+      const localCounts = readUnread();
+      const merged = { ...localCounts, ...serverCounts };
+      
+      writeUnread(merged);
+      updateBadge(merged);
+    } else {
+      console.log('ℹ️ No unread messages from server');
+      // Vẫn update badge với local counts
+      updateBadge(readUnread());
+    }
+  } catch (err) {
+    console.error('❌ Failed to sync from server:', err);
+    // Fallback: use local counts
+    updateBadge(readUnread());
+  }
+};
+
+// Handle new message event
+const handleNewMessage = (data: any) => {
+  try {
+    const { conversationId, datetime, content } = data;
+    console.log('🔔 New message received:', { conversationId, datetime, content: content?.substring(0, 50) });
+
+    // Check if user is currently viewing this conversation
+    const currentConvId = localStorage.getItem(STORAGE_KEY_CURRENT);
+    const isViewing = currentConvId && Number(currentConvId) === Number(conversationId);
+
+    if (isViewing) {
+      console.log('👁️ User is viewing conversation, not incrementing unread');
+      
+      // Update last message time only
+      const lastTimes = readLastMessageTimes();
+      lastTimes[conversationId] = datetime;
+      writeLastMessageTimes(lastTimes);
+      
+      return;
+    }
+
+    // Increment unread count
+    const counts = readUnread();
+    counts[conversationId] = (counts[conversationId] || 0) + 1;
+    
+    console.log('✓ Incremented unread for conversation', conversationId, '→', counts[conversationId]);
+    
+    writeUnread(counts);
+    updateBadge(counts);
+
+    // Update last message time
+    const lastTimes = readLastMessageTimes();
+    lastTimes[conversationId] = datetime;
+    writeLastMessageTimes(lastTimes);
+
+  } catch (err) {
+    console.error('❌ Error handling new message:', err);
+  }
+};
+
+// Listen to storage events (cross-tab sync)
+const setupStorageListener = () => {
+  window.addEventListener('storage', (e: StorageEvent) => {
+    if (e.key === STORAGE_KEY_UNREAD && e.newValue) {
+      try {
+        const newCounts = JSON.parse(e.newValue);
+        console.log('📡 Cross-tab unread update:', newCounts);
+        updateBadge(newCounts);
+      } catch {}
+    }
+  });
+
+  // Listen to custom event from NotificationContext
+  window.addEventListener('agent-chat-box:unread-changed', (e: any) => {
+    const counts = e.detail ?? {};
+    console.log('📡 Internal unread update:', counts);
+    updateBadge(counts);
+  });
+};
+
+// Main initialization function
+export const initGlobalNotifications = () => {
+  if (isInitialized) {
+    console.log('⚠️ Global notifications already initialized');
+    return globalSocket;
+  }
+
+  console.log('🚀 Initializing global notifications...');
+
+  // Setup storage listener
+  setupStorageListener();
+
+  // Initial badge update from localStorage
+  updateBadge(readUnread());
+
+  // Create WebSocket connection
+  const baseUrl = window.location.origin;
+  
+  globalSocket = io(baseUrl, {
+    path: '/socket.io',
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 5000,
+    reconnectionAttempts: 5,
+  });
+
+  globalSocket.on('connect', () => {
+    console.log('✅ Global WebSocket connected:', globalSocket?.id);
+    
+    syncFromServer();
+  });
+
+  globalSocket.on('disconnect', (reason: any) => {
+    console.log(' Global WebSocket disconnected:', reason);
+  });
+
+  globalSocket.on('connect_error', (error: any) => {
+    console.error(' Global WebSocket connection error:', error);
+  });
+
+  globalSocket.on('message:new', handleNewMessage);
+
+  isInitialized = true;
+  console.log(' Global notifications initialized');
+
+  return globalSocket;
+};
+
+export const getGlobalSocket = (): Socket | null => {
+  if (!isInitialized) {
+    console.warn('⚠️ Global notifications not initialized yet');
+  }
+  return globalSocket;
+};
+
+// Export function to manually update badge
+export const updateGlobalBadge = () => {
+  updateBadge(readUnread());
+};

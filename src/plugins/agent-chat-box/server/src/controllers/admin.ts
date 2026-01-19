@@ -110,6 +110,75 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async getUnreadCounts(ctx: any) {
+    try {
+      const adminUser = ctx.state.user;
+      if (!adminUser || !adminUser.id) return ctx.unauthorized('Admin user required');
+
+      const conversations = await strapi.db.query('api::conversation.conversation').findMany({
+        select: ['id', 'last_read_message_id'],
+      });
+
+      const result: Record<number, number> = {};
+
+      for (const conv of conversations) {
+        const convId = conv.id;
+        const lastRead = conv.last_read_message_id ?? 0;
+
+        const where: any = {
+          conversation: convId,
+          id: { $gt: Number(lastRead) },
+          sender_type: { $ne: 'bot' },
+        };
+
+        const count = await strapi.db.query('api::message.message').count({ where });
+
+        result[convId] = Number(count || 0);
+      }
+
+      return ctx.send({ data: result });
+    } catch (err) {
+      strapi.log.error('Error fetching unread counts:', err);
+      return ctx.internalServerError('Failed to fetch unread counts');
+    }
+  },
+
+
+  async markConversationRead(ctx: any) {
+    try {
+      const adminUser = ctx.state.user;
+      if (!adminUser || !adminUser.id) return ctx.unauthorized();
+
+      const convId = Number(ctx.params.conversationId);
+      if (Number.isNaN(convId)) return ctx.badRequest('Invalid conversation id');
+
+      let { last_read_message_id } = ctx.request.body ?? {};
+
+      if (!last_read_message_id) {
+        const latest = await strapi.db.query('api::message.message').findMany({
+          where: { conversation: convId },
+          orderBy: { id: 'desc' },
+          limit: 1,
+          select: ['id'],
+        });
+        last_read_message_id = latest && latest.length ? latest[0].id : null;
+      }
+
+      await strapi.db.query('api::conversation.conversation').update({
+        where: { id: convId },
+        data: {
+          last_read_message_id: last_read_message_id ?? null,
+        },
+      });
+
+      return ctx.send({ data: { ok: true, last_read_message_id: last_read_message_id ?? null } });
+    } catch (err) {
+      strapi.log.error('Error in markConversationRead:', err);
+      return ctx.internalServerError('Failed to mark conversation read');
+    }
+  },
+
+
 
 });
 

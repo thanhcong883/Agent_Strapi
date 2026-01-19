@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
-import { useWebSocket } from '../hooks/useWebSocket';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { getGlobalSocket } from '../utils/globalNotifications';
 
 interface UnreadCount {
   [conversationId: number]: number;
@@ -23,35 +23,106 @@ interface NotificationContextValue {
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
 
+const STORAGE_KEY_UNREAD = 'agent-chat-box:unread-counts';
+const STORAGE_KEY_LAST_MSG = 'agent-chat-box:last-message-times';
+
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [unreadCounts, setUnreadCounts] = useState<UnreadCount>({});
-  const [lastMessageTimes, setLastMessageTimes] = useState<LastMessageTime>({});
-  const [currentConversationId, setCurrentConversationId] = useState<number | null>(null);
+  const [unreadCounts, setUnreadCounts] = useState<UnreadCount>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_UNREAD);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
 
-  const handleNewMessage = useCallback((data: any) => {
-    const { conversationId, datetime } = data;
-    
-    console.log(' New message notification:', conversationId);
-    console.log('Current viewing:', currentConversationId);
-    
-    setUnreadCounts(prev => {
-      if (conversationId === currentConversationId) {
-        return prev;
-      }
-      
-      return {
-        ...prev,
-        [conversationId]: (prev[conversationId] || 0) + 1,
+  const [lastMessageTimes, setLastMessageTimes] = useState<LastMessageTime>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_LAST_MSG);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [currentConversationId, setCurrentConversationId] = useState<number | null>(() => {
+    try {
+      const saved = localStorage.getItem('agent-chat-box:current-conversation');
+      return saved ? Number(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [connected, setConnected] = useState(false);
+
+  // Check global socket connection status
+  useEffect(() => {
+    const socket = getGlobalSocket();
+    if (socket) {
+      setConnected(socket.connected);
+
+      const onConnect = () => {
+        console.log('📡 Context: Socket connected');
+        setConnected(true);
       };
-    });
-    
-    setLastMessageTimes(prev => ({
-      ...prev,
-      [conversationId]: datetime,
-    }));
-  }, [currentConversationId]);
+      const onDisconnect = () => {
+        console.log('📡 Context: Socket disconnected');
+        setConnected(false);
+      };
 
-  const { connected } = useWebSocket(handleNewMessage);
+      socket.on('connect', onConnect);
+      socket.on('disconnect', onDisconnect);
+
+      return () => {
+        socket.off('connect', onConnect);
+        socket.off('disconnect', onDisconnect);
+      };
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_UNREAD, JSON.stringify(unreadCounts));
+    
+    window.dispatchEvent(new CustomEvent('agent-chat-box:unread-changed', { detail: unreadCounts }));
+    
+    console.log(' Context: Unread counts updated:', unreadCounts);
+  }, [unreadCounts]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_LAST_MSG, JSON.stringify(lastMessageTimes));
+  }, [lastMessageTimes]);
+
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY_UNREAD && e.newValue) {
+        try {
+          const newCounts = JSON.parse(e.newValue);
+          console.log(' Context: Storage update:', newCounts);
+          setUnreadCounts(newCounts);
+        } catch {}
+      }
+      if (e.key === STORAGE_KEY_LAST_MSG && e.newValue) {
+        try {
+          setLastMessageTimes(JSON.parse(e.newValue));
+        } catch {}
+      }
+    };
+
+    const handleCustomEvent = (e: any) => {
+      const newCounts = e.detail ?? {};
+      console.log(' Context: Custom event update:', newCounts);
+      setUnreadCounts(newCounts);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('agent-chat-box:unread-changed', handleCustomEvent);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('agent-chat-box:unread-changed', handleCustomEvent);
+    };
+  }, []);
 
   const incrementUnread = useCallback((conversationId: number) => {
     setUnreadCounts(prev => ({
@@ -61,7 +132,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   const markAsRead = useCallback((conversationId: number) => {
-    console.log(' Marking conversation as read:', conversationId);
+    console.log('✓ Context: Marking conversation as read:', conversationId);
     setUnreadCounts(prev => {
       const next = { ...prev };
       delete next[conversationId];
@@ -69,9 +140,53 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     });
   }, []);
 
-  const setCurrentConversation = useCallback((conversationId: number | null) => {
-    console.log(' Setting current conversation:', conversationId);
+  const setCurrentConversation = useCallback(async (conversationId: number | null) => {
+    console.log(' Context: Setting current conversation:', conversationId);
     setCurrentConversationId(conversationId);
+
+    try {
+      if (conversationId === null) {
+        localStorage.removeItem('agent-chat-box:current-conversation');
+      } else {
+        localStorage.setItem('agent-chat-box:current-conversation', String(conversationId));
+      }
+    } catch (e) {
+      console.warn('Failed to save current conversation to localStorage', e);
+    }
+
+    if (conversationId !== null) {
+      try {
+        const jwt = localStorage.getItem('jwtToken') || localStorage.getItem('token') || '';
+        const res = await fetch(`/admin/api/agent-chat-box/conversations/${conversationId}/mark-read`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: jwt ? `Bearer ${jwt}` : '',
+          },
+          body: JSON.stringify({}),
+        });
+
+        if (res.ok) {
+          console.log('✅ Context: Marked conversation as read on server');
+          
+          setUnreadCounts(prev => {
+            const next = { ...prev };
+            delete next[conversationId];
+            return next;
+          });
+
+          const payload = await res.json().catch(() => null);
+          const lastId = payload?.data?.last_read_message_id ?? null;
+          if (lastId) {
+            console.log('📝 Context: Last read message ID:', lastId);
+          }
+        } else {
+          console.warn('⚠️ Context: mark-read failed:', await res.text());
+        }
+      } catch (e) {
+        console.error('❌ Context: markRead error:', e);
+      }
+    }
   }, []);
 
   const updateLastMessageTime = useCallback((conversationId: number, datetime: string) => {
