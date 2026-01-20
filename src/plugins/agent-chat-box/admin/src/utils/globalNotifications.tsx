@@ -1,9 +1,9 @@
 import { io, Socket } from 'socket.io-client';
 
-// Constants
 const STORAGE_KEY_UNREAD = 'agent-chat-box:unread-counts';
 const STORAGE_KEY_LAST_MSG = 'agent-chat-box:last-message-times';
 const STORAGE_KEY_CURRENT = 'agent-chat-box:current-conversation';
+const STORAGE_KEY_PROCESSED = 'agent-chat-box:processed-messages';
 const STYLE_ID = 'agent-chat-box-menu-badge';
 const PLUGIN_PATH = '/admin/plugins/agent-chat-box';
 
@@ -15,11 +15,14 @@ interface LastMessageTimes {
   [conversationId: number]: string;
 }
 
-// Global singleton socket
+interface ProcessedMessages {
+  [messageId: number]: number;
+}
+
 let globalSocket: Socket | null = null;
 let isInitialized = false;
 
-// Helper: Read from localStorage
+// Helpers
 const readUnread = (): UnreadCounts => {
   try {
     const s = localStorage.getItem(STORAGE_KEY_UNREAD);
@@ -51,7 +54,40 @@ const writeLastMessageTimes = (obj: LastMessageTimes) => {
   } catch {}
 };
 
-// Helper: Build badge CSS
+const readProcessed = (): ProcessedMessages => {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY_PROCESSED);
+    return s ? JSON.parse(s) : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeProcessed = (obj: ProcessedMessages) => {
+  try {
+    localStorage.setItem(STORAGE_KEY_PROCESSED, JSON.stringify(obj));
+  } catch {}
+};
+
+const cleanupProcessed = () => {
+  const processed = readProcessed();
+  const now = Date.now();
+  const oneHour = 60 * 60 * 1000;
+  
+  let changed = false;
+  for (const [msgId, timestamp] of Object.entries(processed)) {
+    if (now - timestamp > oneHour) {
+      delete processed[Number(msgId)];
+      changed = true;
+    }
+  }
+  
+  if (changed) {
+    writeProcessed(processed);
+    console.log(' Cleaned up old processed messages');
+  }
+};
+
 const buildBadgeCss = (count: number) => {
   const text = count > 99 ? '99+' : String(count);
   return `
@@ -81,7 +117,6 @@ const buildBadgeCss = (count: number) => {
   `;
 };
 
-// Helper: Update badge in DOM
 const updateBadge = (counts: UnreadCounts) => {
   let style = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
   if (!style) {
@@ -96,7 +131,6 @@ const updateBadge = (counts: UnreadCounts) => {
   console.log(' Badge updated:', total, 'unread messages');
 };
 
-// Sync unread counts from server
 const syncFromServer = async () => {
   try {
     const jwt = localStorage.getItem('jwtToken') || localStorage.getItem('token');
@@ -127,22 +161,35 @@ const syncFromServer = async () => {
       updateBadge(merged);
     } else {
       console.log(' No unread messages from server');
-      // Vẫn update badge với local counts
       updateBadge(readUnread());
     }
   } catch (err) {
     console.error(' Failed to sync from server:', err);
-    // Fallback: use local counts
     updateBadge(readUnread());
   }
 };
 
 const handleNewMessage = (data: any) => {
   try {
-    const { conversationId, datetime, content } = data;
-    console.log(' New message received:', { conversationId, datetime, content: content?.substring(0, 50) });
+    const { messageId, conversationId, datetime, content } = data;
+    
+    if (!messageId) {
+      console.warn(' Message without ID, skipping');
+      return;
+    }
 
-    // Check if user is currently viewing this conversation
+    console.log(' New message received:', { messageId, conversationId, content: content?.substring(0, 50) });
+
+    const processed = readProcessed();
+    if (processed[messageId]) {
+      console.log(' Message', messageId, 'already processed, skipping');
+      return;
+    }
+
+    processed[messageId] = Date.now();
+    writeProcessed(processed);
+    console.log(' Marked message', messageId, 'as processed');
+
     const currentConvId = localStorage.getItem(STORAGE_KEY_CURRENT);
     const isViewing = currentConvId && Number(currentConvId) === Number(conversationId);
 
@@ -160,7 +207,7 @@ const handleNewMessage = (data: any) => {
     const counts = readUnread();
     counts[conversationId] = (counts[conversationId] || 0) + 1;
     
-    console.log('✓ Incremented unread for conversation', conversationId, '→', counts[conversationId]);
+    console.log(' Incremented unread for conversation', conversationId, '→', counts[conversationId]);
     
     writeUnread(counts);
     updateBadge(counts);
@@ -169,6 +216,10 @@ const handleNewMessage = (data: any) => {
     const lastTimes = readLastMessageTimes();
     lastTimes[conversationId] = datetime;
     writeLastMessageTimes(lastTimes);
+
+    if (Math.random() < 0.1) { 
+      cleanupProcessed();
+    }
 
   } catch (err) {
     console.error(' Error handling new message:', err);
@@ -204,10 +255,12 @@ export const initGlobalNotifications = () => {
   // Setup storage listener
   setupStorageListener();
 
-  // Initial badge update from localStorage
+  // Initial badge update
   updateBadge(readUnread());
 
-  // Create WebSocket connection
+  cleanupProcessed();
+
+  // Create WebSocket
   const baseUrl = window.location.origin;
   
   globalSocket = io(baseUrl, {
@@ -221,7 +274,6 @@ export const initGlobalNotifications = () => {
 
   globalSocket.on('connect', () => {
     console.log(' Global WebSocket connected:', globalSocket?.id);
-    
     syncFromServer();
   });
 
@@ -248,7 +300,6 @@ export const getGlobalSocket = (): Socket | null => {
   return globalSocket;
 };
 
-// Export function to manually update badge
 export const updateGlobalBadge = () => {
   updateBadge(readUnread());
 };
