@@ -38,7 +38,39 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
         }
       );
 
-      return ctx.send({ data: conversations });
+      const conversationsWithLastMessage = await Promise.all(
+        conversations.map(async (conv) => {
+          try {
+            const lastMessage = await strapi.db.query('api::message.message').findMany({
+              where: { conversation: conv.id },
+              orderBy: { datetime: 'desc' },
+              limit: 1,
+              select: ['datetime', 'content'],
+            });
+
+            return {
+              ...conv,
+              last_message_time: lastMessage?.[0]?.datetime || conv.updatedAt,
+              last_message_preview: lastMessage?.[0]?.content?.substring(0, 50) || null,
+            };
+          } catch (err) {
+            strapi.log.warn(`Failed to get last message for conversation ${conv.id}`);
+            return {
+              ...conv,
+              last_message_time: conv.updatedAt,
+              last_message_preview: null,
+            };
+          }
+        })
+      );
+
+      conversationsWithLastMessage.sort((a, b) => {
+        const timeA = new Date(a.last_message_time).getTime();
+        const timeB = new Date(b.last_message_time).getTime();
+        return timeB - timeA;
+      });
+
+      return ctx.send({ data: conversationsWithLastMessage });
     } catch (error) {
       strapi.log.error('Error fetching conversations:', error);
       return ctx.internalServerError('Failed to fetch conversations');

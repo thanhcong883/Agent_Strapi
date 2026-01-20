@@ -40,9 +40,26 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
           let datetime: Date;
           if (sender_time) {
-            datetime = new Date(Number(sender_time) * 1000);
+            const senderTimeStr = String(sender_time).trim();
+
+            const asNumber = Number(senderTimeStr);
+
+            if (!Number.isNaN(asNumber) && /^\d+$/.test(senderTimeStr)) {
+              datetime = new Date(asNumber * 1000);
+              strapi.log.debug(`Parsed Unix timestamp: ${senderTimeStr} → ${datetime.toISOString()}`);
+            } else {
+              datetime = new Date(senderTimeStr);
+
+              if (Number.isNaN(datetime.getTime())) {
+                strapi.log.warn(`Invalid sender_time format: "${senderTimeStr}", using current time`);
+                datetime = new Date();
+              } else {
+                strapi.log.debug(`Parsed ISO string: ${senderTimeStr} → ${datetime.toISOString()}`);
+              }
+            }
           } else {
             datetime = new Date();
+            strapi.log.debug('No sender_time provided, using current time');
           }
 
           if (!platform_user_id || !content) {
@@ -103,8 +120,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             });
 
             if (!account) {
-              strapi.log.warn(` Account with account_id="${account_id_str}" not found`);
-            } else {
+              strapi.log.warn(`Account with account_id="${account_id_str}" not found`);
             }
           }
 
@@ -146,7 +162,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
                 customer: customer.id,
               },
             });
-            strapi.log.info(` Added customer ${customer.id} to conversation ${conversation.id}`);
+            strapi.log.info(`Added customer ${customer.id} to conversation ${conversation.id}`);
           }
 
           const datetimeIso = datetime.toISOString();
@@ -164,7 +180,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             },
           });
 
-          strapi.log.info(` Created message ${message.id} in conversation ${conversation.id}`);
+          strapi.log.info(`Created message ${message.id} in conversation ${conversation.id}`);
 
           strapi.eventHub.emit('message:new', {
             messageId: message.id,
@@ -190,7 +206,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           });
 
         } catch (itemError) {
-          strapi.log.error(' Error processing sync-message item:', itemError);
+          strapi.log.error('Error processing sync-message item:', itemError);
           results.push({
             ok: false,
             reason: 'processing_error',
@@ -202,7 +218,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
       return ctx.send({ data: results });
     } catch (err) {
-      strapi.log.error(' Error in syncMessage:', err);
+      strapi.log.error('Error in syncMessage:', err);
       return ctx.internalServerError('Failed to sync message');
     }
   },

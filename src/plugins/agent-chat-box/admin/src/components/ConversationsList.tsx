@@ -1,8 +1,7 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Box, Typography, TextInput, Flex } from '@strapi/design-system';
 import { Search } from '@strapi/icons';
 import { useNotifications } from '../contexts/NotificationContext';
-import { useFetchClient } from '@strapi/strapi/admin';
 
 const PLUGIN_ID = 'agent-chat-box';
 
@@ -10,6 +9,7 @@ interface Conversation {
   id: number;
   title?: string | null;
   last_message_preview?: string | null;
+  last_message_time?: string | null;
   conversation_members?: any[];
   updatedAt?: string;
 }
@@ -28,8 +28,7 @@ const ConversationsList: React.FC<Props> = ({
   onSelectConversation,
 }) => {
   const [search, setSearch] = useState('');
-  const { unreadCounts, lastMessageTimes, updateLastMessageTime } = useNotifications();
-  const { get } = useFetchClient();
+  const { unreadCounts } = useNotifications();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -41,43 +40,7 @@ const ConversationsList: React.FC<Props> = ({
     });
   }, [conversations, search]);
 
-  useEffect(() => {
-    let mounted = true;
-
-    const toFetch = filtered
-      .map((c) => c.id)
-      .filter((id) => id !== undefined && !lastMessageTimes[id]);
-
-    if (toFetch.length === 0) return;
-
-    (async () => {
-      for (const convId of toFetch) {
-        if (!mounted) return;
-        try {
-          const res = await get(`/${PLUGIN_ID}/conversations/${convId}/messages?limit=1`);
-          const payload = res?.data || res;
-          const data = payload?.data || payload || [];
-          if (Array.isArray(data) && data.length > 0) {
-            const msg = data[0];
-            const dt = msg?.datetime ?? msg?.publishedAt ?? null;
-            if (dt) {
-              updateLastMessageTime(convId, dt);
-            }
-          }
-        } catch (e) {
-        }
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
-  }, [filtered, lastMessageTimes, get, updateLastMessageTime]);
-
-  const formatTime = (conversationId: number, fallbackDate?: string | null) => {
-    const lastMsgTime = lastMessageTimes[conversationId];
-    const dateStr = lastMsgTime || fallbackDate;
-
+  const formatTime = (dateStr?: string | null) => {
     if (!dateStr) return '';
 
     const d = new Date(dateStr);
@@ -159,7 +122,6 @@ const ConversationsList: React.FC<Props> = ({
               >
                 <Flex justifyContent="space-between" alignItems="flex-start">
                   <Flex gap={3} style={{ flex: 1, minWidth: 0 }}>
-                    {/* Avatar */}
                     <Box
                       style={{
                         width: '48px',
@@ -212,23 +174,28 @@ const ConversationsList: React.FC<Props> = ({
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
                           fontSize: '15px',
+                          display: 'block',
                         }}
                       >
                         {displayTitle}
                       </Typography>
-                      <Typography
-                        variant="pi"
-                        textColor="neutral600"
-                        style={{
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          marginTop: '4px',
-                          fontSize: '13px',
-                          fontWeight: unreadCount > 0 ? 600 : 400,
-                        }}
-                      >
-                      </Typography>
+                      {conv.last_message_preview && (
+                        <Typography
+                          variant="pi"
+                          textColor="neutral600"
+                          style={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            marginTop: '4px',
+                            fontSize: '13px',
+                            fontWeight: unreadCount > 0 ? 600 : 400,
+                            display: 'block',
+                          }}
+                        >
+                          {conv.last_message_preview}
+                        </Typography>
+                      )}
                     </Box>
                   </Flex>
 
@@ -242,7 +209,7 @@ const ConversationsList: React.FC<Props> = ({
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {formatTime(conv.id, conv.updatedAt)}
+                      {formatTime(conv.last_message_time || conv.updatedAt)}
                     </Typography>
 
                     {unreadCount > 0 && (

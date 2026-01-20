@@ -93,7 +93,7 @@ const updateBadge = (counts: UnreadCounts) => {
   const total = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
   style.innerHTML = total > 0 ? buildBadgeCss(total) : '';
   
-  console.log('🔔 Badge updated:', total, 'unread messages');
+  console.log(' Badge updated:', total, 'unread messages');
 };
 
 // Sync unread counts from server
@@ -101,11 +101,11 @@ const syncFromServer = async () => {
   try {
     const jwt = localStorage.getItem('jwtToken') || localStorage.getItem('token');
     if (!jwt) {
-      console.warn('⚠️ No JWT token, skipping server sync');
+      console.warn(' No JWT token, skipping server sync');
       return;
     }
 
-    console.log('🔄 Syncing unread counts from server...');
+    console.log(' Syncing unread counts from server...');
     const res = await fetch('/admin/api/agent-chat-box/unread-counts', {
       headers: { Authorization: `Bearer ${jwt}` },
     });
@@ -118,38 +118,36 @@ const syncFromServer = async () => {
     const serverCounts = payload?.data ?? payload ?? {};
 
     if (serverCounts && Object.keys(serverCounts).length > 0) {
-      console.log('✅ Server unread counts:', serverCounts);
+      console.log(' Server unread counts:', serverCounts);
       
-      // Merge với local, server là source of truth
       const localCounts = readUnread();
       const merged = { ...localCounts, ...serverCounts };
       
       writeUnread(merged);
       updateBadge(merged);
     } else {
-      console.log('ℹ️ No unread messages from server');
+      console.log(' No unread messages from server');
       // Vẫn update badge với local counts
       updateBadge(readUnread());
     }
   } catch (err) {
-    console.error('❌ Failed to sync from server:', err);
+    console.error(' Failed to sync from server:', err);
     // Fallback: use local counts
     updateBadge(readUnread());
   }
 };
 
-// Handle new message event
 const handleNewMessage = (data: any) => {
   try {
     const { conversationId, datetime, content } = data;
-    console.log('🔔 New message received:', { conversationId, datetime, content: content?.substring(0, 50) });
+    console.log(' New message received:', { conversationId, datetime, content: content?.substring(0, 50) });
 
     // Check if user is currently viewing this conversation
     const currentConvId = localStorage.getItem(STORAGE_KEY_CURRENT);
     const isViewing = currentConvId && Number(currentConvId) === Number(conversationId);
 
     if (isViewing) {
-      console.log('👁️ User is viewing conversation, not incrementing unread');
+      console.log(' User is viewing conversation, not incrementing unread');
       
       // Update last message time only
       const lastTimes = readLastMessageTimes();
@@ -159,7 +157,6 @@ const handleNewMessage = (data: any) => {
       return;
     }
 
-    // Increment unread count
     const counts = readUnread();
     counts[conversationId] = (counts[conversationId] || 0) + 1;
     
@@ -174,38 +171,35 @@ const handleNewMessage = (data: any) => {
     writeLastMessageTimes(lastTimes);
 
   } catch (err) {
-    console.error('❌ Error handling new message:', err);
+    console.error(' Error handling new message:', err);
   }
 };
 
-// Listen to storage events (cross-tab sync)
 const setupStorageListener = () => {
   window.addEventListener('storage', (e: StorageEvent) => {
     if (e.key === STORAGE_KEY_UNREAD && e.newValue) {
       try {
         const newCounts = JSON.parse(e.newValue);
-        console.log('📡 Cross-tab unread update:', newCounts);
+        console.log(' Cross-tab unread update:', newCounts);
         updateBadge(newCounts);
       } catch {}
     }
   });
 
-  // Listen to custom event from NotificationContext
   window.addEventListener('agent-chat-box:unread-changed', (e: any) => {
     const counts = e.detail ?? {};
-    console.log('📡 Internal unread update:', counts);
+    console.log(' Internal unread update:', counts);
     updateBadge(counts);
   });
 };
 
-// Main initialization function
 export const initGlobalNotifications = () => {
   if (isInitialized) {
-    console.log('⚠️ Global notifications already initialized');
+    console.log(' Global notifications already initialized');
     return globalSocket;
   }
 
-  console.log('🚀 Initializing global notifications...');
+  console.log(' Initializing global notifications...');
 
   // Setup storage listener
   setupStorageListener();
@@ -226,7 +220,7 @@ export const initGlobalNotifications = () => {
   });
 
   globalSocket.on('connect', () => {
-    console.log('✅ Global WebSocket connected:', globalSocket?.id);
+    console.log(' Global WebSocket connected:', globalSocket?.id);
     
     syncFromServer();
   });
@@ -249,7 +243,7 @@ export const initGlobalNotifications = () => {
 
 export const getGlobalSocket = (): Socket | null => {
   if (!isInitialized) {
-    console.warn('⚠️ Global notifications not initialized yet');
+    console.warn(' Global notifications not initialized yet');
   }
   return globalSocket;
 };
