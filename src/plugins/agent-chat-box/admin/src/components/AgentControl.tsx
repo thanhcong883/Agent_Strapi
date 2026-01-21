@@ -83,41 +83,86 @@ const SimpleModal: React.FC<{
   return createPortal(modal, elRef.current);
 };
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-const formatMMSS = (totalSeconds: number) => {
-  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '00:00';
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = Math.floor(totalSeconds % 60);
-  return `${pad2(minutes)}:${pad2(seconds)}`;
+const AgentConfigModal: React.FC<{
+  initialMinutes: number;
+  initialSeconds: number;
+  onClose: () => void;
+  onSave: (minutes: number, seconds: number) => void;
+  saving: boolean;
+}> = ({ initialMinutes, initialSeconds, onClose, onSave, saving }) => {
+  const [mins, setMins] = useState<number>(initialMinutes);
+  const [secs, setSecs] = useState<number>(initialSeconds);
+
+  return (
+    <SimpleModal
+      title="Time the agent will wait after a customer's message without a reply"
+      onClose={onClose}
+      footer={
+        <Flex justifyContent="flex-end" gap={2}>
+          <Button onClick={onClose} variant="tertiary" size="S">Cancel</Button>
+          <Button onClick={() => onSave(Math.max(0, Math.floor(mins || 0)), Math.max(0, Math.min(59, Math.floor(secs || 0))))} loading={saving} size="S">
+            {saving ? 'Saving...' : 'Save'}
+          </Button>
+        </Flex>
+      }
+    >
+      <Box paddingTop={1}>
+        <Flex gap={3} alignItems="center">
+          <Box style={{ width: 120 }}>
+            <Typography variant="pi" style={{ fontSize: 11 }}>Minutes</Typography>
+            <NumberInput
+              name="agentMinutes"
+              value={mins}
+              onValueChange={(v: any) => setMins(Math.max(0, Math.floor(Number(v) || 0)))}
+              step={1}
+              min={0}
+            />
+          </Box>
+
+          <Box style={{ width: 120 }}>
+            <Typography variant="pi" style={{ fontSize: 11 }}>Seconds</Typography>
+            <NumberInput
+              name="agentSeconds"
+              value={secs}
+              onValueChange={(v: any) => {
+                let val = Math.floor(Number(v) || 0);
+                if (val < 0) val = 0;
+                if (val > 59) val = 59;
+                setSecs(val);
+              }}
+              step={1}
+              min={0}
+              max={59}
+            />
+          </Box>
+
+  
+        </Flex>
+      </Box>
+    </SimpleModal>
+  );
 };
 
 const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
   const { put } = useFetchClient();
 
   const [localIsActive, setLocalIsActive] = useState<boolean>(conversation?.use_agent ?? false);
-
   const [toggleLoading, setToggleLoading] = useState(false);
+
   const [isOpen, setIsOpen] = useState(false);
-  const [minutes, setMinutes] = useState<number>(0);
-  const [seconds, setSeconds] = useState<number>(0);
+  const [modalInitMins, setModalInitMins] = useState<number>(0);
+  const [modalInitSecs, setModalInitSecs] = useState<number>(0);
   const [saving, setSaving] = useState(false);
 
+  const isEditingRef = useRef(false);
+
   useEffect(() => {
+    if (isEditingRef.current) return;
     setLocalIsActive(conversation?.use_agent ?? false);
-    const t = conversation?.time_to_use_agent;
-    const asNum = Number(t);
-    if (!Number.isNaN(asNum) && asNum > 0) {
-      setMinutes(Math.floor(asNum / 60));
-      setSeconds(Math.floor(asNum % 60));
-    } else {
-      setMinutes(0);
-      setSeconds(0);
-    }
-  }, [conversation?.id, conversation?.use_agent, conversation?.time_to_use_agent]);
+  }, [conversation?.use_agent]);
 
   const handleToggleAgent = async () => {
     if (!conversation || typeof conversation.id === 'undefined') return;
-
     const convId = conversation.id;
     const nextValue = !localIsActive;
     setToggleLoading(true);
@@ -139,12 +184,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
       await put(`/${PLUGIN_ID}/conversations/${convId}/agent`, payload);
 
       setLocalIsActive(nextValue);
-
-      if (onUpdate) {
-        try {
-          onUpdate();
-        } catch {}
-      }
+      if (onUpdate) onUpdate();
     } catch (err) {
       console.error('Failed to update agent status', err);
     } finally {
@@ -153,28 +193,33 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
   };
 
   const openEdit = () => {
+    isEditingRef.current = true;
     const t = conversation?.time_to_use_agent;
     const asNum = Number(t);
     if (!Number.isNaN(asNum) && asNum > 0) {
-      setMinutes(Math.floor(asNum / 60));
-      setSeconds(Math.floor(asNum % 60));
+      setModalInitMins(Math.floor(asNum / 60));
+      setModalInitSecs(Math.floor(asNum % 60));
     } else {
-      setMinutes(0);
-      setSeconds(0);
+      setModalInitMins(0);
+      setModalInitSecs(0);
     }
     setIsOpen(true);
   };
 
-  const closeEdit = () => setIsOpen(false);
+  const closeEdit = () => {
+    isEditingRef.current = false;
+    setIsOpen(false);
+  };
 
-  const saveEdit = async () => {
+  const handleSaveFromModal = async (m: number, s: number) => {
     if (!conversation || typeof conversation.id === 'undefined') {
+      isEditingRef.current = false;
       setIsOpen(false);
       return;
     }
     setSaving(true);
     try {
-      const totalSeconds = Math.max(0, Math.floor((minutes || 0) * 60 + (seconds || 0)));
+      const totalSeconds = Math.max(0, Math.floor(m * 60 + s));
       const payload: any = {
         time_to_use_agent: totalSeconds,
         use_agent: conversation.use_agent ?? false,
@@ -182,6 +227,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
 
       await put(`/${PLUGIN_ID}/conversations/${conversation.id}/agent`, payload);
 
+      isEditingRef.current = false;
       setIsOpen(false);
       if (onUpdate) onUpdate();
     } catch (err) {
@@ -202,7 +248,6 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
   return (
     <>
       <Flex alignItems="center" style={{ width: '100%', gap: 8 }}>
-        {/* Left group: badge + toggle  */}
         <Flex alignItems="center" style={{ gap: 8 }}>
           <Typography variant="sigma" style={{ fontSize: '12px', whiteSpace: 'nowrap' }}>
             AI Agent:
@@ -233,62 +278,28 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
             {toggleLoading ? '...' : localIsActive ? 'Turn Off' : 'Turn On'}
           </Button>
 
-                  <Button onClick={openEdit} variant="tertiary" size="S" disabled={!conversation} aria-label="Configure reply timeout">
+          <Button
+            onClick={openEdit}
+            variant="tertiary"
+            size="S"
+            disabled={!conversation}
+            aria-label="Configure reply timeout"
+          >
             <Cog />
           </Button>
         </Flex>
 
         <Box style={{ flex: 1 }} />
-        
       </Flex>
 
       {isOpen && (
-        <SimpleModal
-          title="Time the agent will wait after a customer's message without a reply"
+        <AgentConfigModal
+          initialMinutes={modalInitMins}
+          initialSeconds={modalInitSecs}
           onClose={closeEdit}
-          footer={
-            <Flex justifyContent="flex-end" gap={2}>
-              <Button onClick={closeEdit} variant="tertiary">Cancel</Button>
-              <Button onClick={saveEdit} loading={saving}>{saving ? 'Saving...' : 'Save'}</Button>
-            </Flex>
-          }
-        >
-          <Box paddingTop={1}>
-            <Typography variant="pi" textColor="neutral600" style={{ marginBottom: 8 }}>
-              Enter the wait time. 
-            </Typography>
-
-            <Flex gap={3} alignItems="center">
-              <Box style={{ width: 120 }}>
-                <Typography variant="pi" style={{ fontSize: 11 }}>Minutes</Typography>
-                <NumberInput
-                  name="agentMinutes"
-                  value={minutes}
-                  onValueChange={(v:any) => setMinutes(Math.max(0, Math.floor(Number(v) || 0)))}
-                  step={1}
-                  min={0}
-                />
-              </Box>
-
-              <Box style={{ width: 120 }}>
-                <Typography variant="pi" style={{ fontSize: 11 }}>Seconds</Typography>
-                <NumberInput
-                  name="agentSeconds"
-                  value={seconds}
-                  onValueChange={(v:any) => {
-                    let val = Math.floor(Number(v) || 0);
-                    if (val < 0) val = 0;
-                    if (val > 59) val = 59;
-                    setSeconds(val);
-                  }}
-                  step={1}
-                  min={0}
-                  max={59}
-                />
-              </Box>
-            </Flex>
-          </Box>
-        </SimpleModal>
+          onSave={handleSaveFromModal}
+          saving={saving}
+        />
       )}
     </>
   );
