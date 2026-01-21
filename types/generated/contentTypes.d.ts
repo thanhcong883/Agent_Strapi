@@ -584,7 +584,7 @@ export interface ApiMessageMessage extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    content: Schema.Attribute.String;
+    content: Schema.Attribute.Text;
     conversation: Schema.Attribute.Relation<
       'manyToOne',
       'api::conversation.conversation'

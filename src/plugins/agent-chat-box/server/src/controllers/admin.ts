@@ -210,6 +210,39 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async updateAgentStatus(ctx: any) {
+    try {
+      const { id } = ctx.params;
+      const { use_agent, time_to_use_agent } = ctx.request.body;
+
+      const conversationId = Number(id);
+      if (Number.isNaN(conversationId)) {
+        return ctx.badRequest('Invalid conversation ID');
+      }
+
+      const conversation = await strapi.db.query('api::conversation.conversation').update({
+        where: { id: conversationId },
+        data: {
+          use_agent: use_agent ?? false,
+          time_to_use_agent: time_to_use_agent || null,
+        },
+      });
+
+      if (!conversation) {
+        return ctx.notFound('Conversation not found');
+      }
+
+      strapi.log.info(` Updated agent status for conversation ${conversationId}: use_agent=${use_agent}`);
+
+      return ctx.send({
+        ok: true,
+        data: conversation,
+      });
+    } catch (error) {
+      strapi.log.error('Error updating agent status:', error);
+      return ctx.internalServerError('Failed to update agent status');
+    }
+  },
 
 
 });

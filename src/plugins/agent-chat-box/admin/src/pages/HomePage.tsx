@@ -8,6 +8,8 @@ import MessagesPanel from '../components/MessagesPanel';
 import MessageInput from '../components/MessageInput';
 import { PLUGIN_ID } from '../pluginId';
 import { useNotifications } from '../contexts/NotificationContext';
+import AgentControl from '../components/AgentControl';
+import { Divider } from '@strapi/design-system';
 
 interface Platform { id: number; name: string; }
 interface Conversation { id: number; title?: string | null; }
@@ -82,10 +84,23 @@ const HomePageContent = () => {
       const res = await get(`/${PLUGIN_ID}/conversations?platformId=${platformId}`);
       const data = res?.data?.data || res?.data || [];
       setConversations(Array.isArray(data) ? data : []);
+
+      if (selectedConversation) {
+        const updated = data.find((c: any) => c.id === selectedConversation.id);
+        if (updated) {
+          setSelectedConversation(updated);
+        }
+      }
     } catch (err) {
       console.error('Failed to load conversations', err);
     } finally {
       if (!silent) setLoadingConversations(false);
+    }
+  };
+
+  const handleAgentUpdate = () => {
+    if (selectedPlatform) {
+      loadConversations(selectedPlatform.id, true);
     }
   };
 
@@ -118,12 +133,23 @@ const HomePageContent = () => {
             }}
           >
             <Box padding={3}>
-              <PlatformSelector
-                platforms={platforms}
-                selectedPlatform={selectedPlatform}
-                onSelect={setSelectedPlatform}
-                loading={loadingPlatforms}
-              />
+              <Box marginBottom={3}>
+                <PlatformSelector
+                  platforms={platforms}
+                  selectedPlatform={selectedPlatform}
+                  onSelect={setSelectedPlatform}
+                  loading={loadingPlatforms}
+                />
+              </Box>
+
+              <Divider />
+
+              <Box marginTop={3}>
+                <AgentControl
+                  conversation={selectedConversation}
+                  onUpdate={handleAgentUpdate}
+                />
+              </Box>
             </Box>
           </Box>
 
@@ -135,6 +161,7 @@ const HomePageContent = () => {
               height: '100%',
             }}
           >
+            {/* Conversations List */}
             <Box
               style={{
                 width: '360px',
@@ -153,6 +180,7 @@ const HomePageContent = () => {
               />
             </Box>
 
+            {/* Main Chat Area */}
             <Box
               style={{
                 flex: 1,
@@ -165,6 +193,7 @@ const HomePageContent = () => {
             >
               {selectedConversation ? (
                 <>
+                  {/* Messages Panel */}
                   <Box
                     style={{
                       flex: 1,
@@ -178,6 +207,7 @@ const HomePageContent = () => {
                     />
                   </Box>
 
+                  {/* Message Input */}
                   <Box
                     padding={3}
                     background="neutral0"

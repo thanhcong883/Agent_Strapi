@@ -49,6 +49,13 @@ export default () => ({
       handler: 'admin.markConversationRead',
       config: { policies: [] },
     },
+
+    {
+      method: 'PUT',
+      path: '/conversations/:id/agent',
+      handler: 'admin.updateAgentStatus',
+      config: { policies: [] },
+    },
   ],
 
 });
