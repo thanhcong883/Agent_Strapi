@@ -34,7 +34,17 @@ export default () => ({
       path: '/webhook/bot-reply',
       handler: 'webhook.createBotReply',
       config: { policies: [] },
-    }
+    },
+
+    {
+      method: 'GET',
+      path: '/webhook/conversations/:id/members',
+      handler: 'webhook.getConversationMembers',
+      config: {
+        policies: [],
+      },
+    },
+
 
   ],
 });

@@ -511,7 +511,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
             if (!Number.isNaN(asNumber) && /^\d+$/.test(senderTimeStr)) {
               if (senderTimeStr.length >= 13) {
-                datetime = new Date(asNumber); 
+                datetime = new Date(asNumber);
                 strapi.log.debug(`Parsed Unix milliseconds: ${senderTimeStr} -> ${datetime.toISOString()}`);
               } else {
                 datetime = new Date(asNumber * 1000);
@@ -602,6 +602,79 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
     } catch (err) {
       strapi.log.error('Error in createBotReply:', err);
       return ctx.internalServerError('Failed to create bot reply(s)');
+    }
+  },
+
+  async getConversationMembers(ctx: any) {
+    try {
+      const expected = process.env.WEBHOOK_SHARED_SECRET;
+      if (expected) {
+        const secretHeader = ctx.request.header?.['x-webhook-secret'];
+        if (secretHeader !== expected) {
+          return ctx.unauthorized('Invalid webhook secret');
+        }
+      }
+
+      const rawConvId =
+        ctx.params?.conversation_id ??
+        ctx.params?.id ??
+        ctx.query?.conversation_id ??
+        ctx.request.body?.conversation_id;
+
+      if (!rawConvId) {
+        return ctx.badRequest('conversation_id (platform_conv_id) is required');
+      }
+
+      const platformConvId = String(rawConvId);
+
+      const conversation = await strapi.db.query('api::conversation.conversation').findOne({
+        where: { platform_conv_id: platformConvId },
+        populate: {
+          account: true,
+          platform: true,
+          conversation_members: {
+            populate: ['customer'],
+          },
+        },
+      });
+
+      if (!conversation) {
+        return ctx.notFound(`Conversation with platform_conv_id="${platformConvId}" not found`);
+      }
+
+      const membersRaw = Array.isArray(conversation.conversation_members)
+        ? conversation.conversation_members
+        : [];
+
+      const members = membersRaw.map((m: any) => ({
+        id: m.id,
+        role: m.role,
+        customer: m.customer
+          ? {
+            id: m.customer.id,
+            platform_user_id: m.customer.platform_user_id,
+            name: m.customer.name,
+            platform: m.customer.platform ?? null,
+          }
+          : null,
+      }));
+
+      const convMeta = {
+        id: conversation.id,
+        platform_conv_id: conversation.platform_conv_id,
+        title: conversation.title ?? null,
+        platform: conversation.platform?.id ?? null,
+        account: conversation.account?.id ?? null,
+      };
+
+      return ctx.send({
+        ok: true,
+        data: members,
+        conversation: convMeta,
+      });
+    } catch (err) {
+      strapi.log.error('Error in getConversationMembers (platform_conv_id mode):', err);
+      return ctx.internalServerError('Failed to fetch conversation members');
     }
   },
 
