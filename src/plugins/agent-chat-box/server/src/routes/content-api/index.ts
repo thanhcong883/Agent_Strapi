@@ -28,5 +28,13 @@ export default () => ({
       handler: 'webhook.getMessages',
       config: { auth: false },
     },
+
+    {
+      method: 'POST',
+      path: '/webhook/bot-reply',
+      handler: 'webhook.createBotReply',
+      config: { policies: [] },
+    }
+
   ],
 });

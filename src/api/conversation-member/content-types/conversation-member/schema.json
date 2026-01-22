@@ -30,6 +30,13 @@
       "relation": "manyToOne",
       "target": "api::customer.customer",
       "inversedBy": "conversation_members"
+    },
+    "role_app": {
+      "type": "enumeration",
+      "enum": [
+        "admin",
+        "customer"
+      ]
     }
   }
 }

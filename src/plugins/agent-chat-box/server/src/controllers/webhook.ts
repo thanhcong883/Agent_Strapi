@@ -458,6 +458,152 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async createBotReply(ctx: any) {
+    try {
+      const expected = process.env.WEBHOOK_SHARED_SECRET;
+      if (expected) {
+        const secretHeader = ctx.request.header?.['x-webhook-secret'];
+        if (secretHeader !== expected) {
+          return ctx.unauthorized('Invalid webhook secret');
+        }
+      }
+
+      const body = ctx.request.body;
+      const items = Array.isArray(body) ? body : [body];
+      const results: any[] = [];
+
+      for (const raw of items) {
+        try {
+          const item: any = raw || {};
+
+          const platformConvId = item.platform_conv_id ?? item.platformConvId ?? item.platform_conv ?? null;
+          const content = item.content ?? item.message ?? null;
+
+          if (!platformConvId || !content) {
+            results.push({
+              ok: false,
+              reason: 'missing_required_fields',
+              note: 'platform_conv_id and content are required',
+              payload: item,
+            });
+            continue;
+          }
+
+          const conversation = await strapi.db.query('api::conversation.conversation').findOne({
+            where: { platform_conv_id: String(platformConvId) },
+            populate: ['account'],
+          });
+
+          if (!conversation) {
+            results.push({
+              ok: false,
+              reason: 'conversation_not_found',
+              platform_conv_id: platformConvId,
+              payload: item,
+            });
+            continue;
+          }
+
+          let datetime: Date;
+          if (item.sender_time !== undefined && item.sender_time !== null && String(item.sender_time).trim() !== '') {
+            const senderTimeStr = String(item.sender_time).trim();
+            const asNumber = Number(senderTimeStr);
+
+            if (!Number.isNaN(asNumber) && /^\d+$/.test(senderTimeStr)) {
+              if (senderTimeStr.length >= 13) {
+                datetime = new Date(asNumber); 
+                strapi.log.debug(`Parsed Unix milliseconds: ${senderTimeStr} -> ${datetime.toISOString()}`);
+              } else {
+                datetime = new Date(asNumber * 1000);
+                strapi.log.debug(`Parsed Unix seconds: ${senderTimeStr} -> ${datetime.toISOString()}`);
+              }
+            } else {
+              datetime = new Date(senderTimeStr);
+              if (Number.isNaN(datetime.getTime())) {
+                strapi.log.warn(`Invalid sender_time format: "${senderTimeStr}", using current time`);
+                datetime = new Date();
+              } else {
+                strapi.log.debug(`Parsed ISO sender_time: ${senderTimeStr} -> ${datetime.toISOString()}`);
+              }
+            }
+          } else {
+            datetime = new Date();
+          }
+
+          const datetimeIso = datetime.toISOString();
+
+          const incomingSenderType = item.sender_type ?? 'bot';
+          const incomingSenderId = item.sender_id ?? item.senderId ?? item.sender ?? null;
+          const platformMsgId = item.platform_msg_id ?? item.platformMsgId ?? null;
+          const incomingMessageStatus = item.message_status ?? item.status ?? 'sent';
+
+          let senderIdToSave: string | null = null;
+          const convAccountId = conversation?.account?.account_id ? String(conversation.account.account_id) : null;
+
+          if (incomingSenderId) {
+            if (convAccountId && String(incomingSenderId) === convAccountId) {
+              senderIdToSave = convAccountId;
+            } else {
+              senderIdToSave = String(incomingSenderId);
+            }
+          } else {
+            senderIdToSave = convAccountId;
+          }
+
+          // create message record
+          const message = await strapi.db.query('api::message.message').create({
+            data: {
+              conversation: conversation.id,
+              sender_type: incomingSenderType,
+              sender_id: senderIdToSave,
+              platform_msg_id: platformMsgId,
+              content,
+              datetime: datetimeIso,
+              publishedAt: datetimeIso,
+              message_status: incomingMessageStatus,
+            },
+          });
+
+          strapi.log.info(`Created bot reply message ${message.id} in conversation ${conversation.id}`);
+
+          try {
+            strapi.eventHub.emit('message:new', {
+              messageId: message.id,
+              conversationId: conversation.id,
+              customerId: null,
+              senderType: incomingSenderType,
+              content,
+              datetime: message.datetime,
+            });
+          } catch (emitErr) {
+            strapi.log.error('Error emitting message:new in createBotReply', emitErr);
+          }
+
+          results.push({
+            ok: true,
+            action: 'created',
+            data: {
+              conversationId: conversation.id,
+              messageId: message.id,
+            },
+          });
+        } catch (itemErr) {
+          strapi.log.error('Error processing createBotReply item', itemErr);
+          results.push({
+            ok: false,
+            reason: 'processing_error',
+            error: itemErr.message,
+            payload: raw,
+          });
+        }
+      }
+
+      return ctx.send({ data: results });
+    } catch (err) {
+      strapi.log.error('Error in createBotReply:', err);
+      return ctx.internalServerError('Failed to create bot reply(s)');
+    }
+  },
 
 });
 

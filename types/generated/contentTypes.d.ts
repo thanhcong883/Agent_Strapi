@@ -492,6 +492,7 @@ export interface ApiConversationMemberConversationMember
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
     role: Schema.Attribute.Enumeration<['admin', 'bot', 'customer']>;
+    role_app: Schema.Attribute.Enumeration<['admin', 'customer']>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
