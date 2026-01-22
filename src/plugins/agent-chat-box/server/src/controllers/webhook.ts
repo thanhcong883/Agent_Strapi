@@ -615,65 +615,46 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
         }
       }
 
-      const rawConvId =
-        ctx.params?.conversation_id ??
-        ctx.params?.id ??
-        ctx.query?.conversation_id ??
-        ctx.request.body?.conversation_id;
-
-      if (!rawConvId) {
-        return ctx.badRequest('conversation_id (platform_conv_id) is required');
+      const rawId = ctx.params?.id ?? ctx.query?.conversation_id ?? ctx.request.body?.conversation_id;
+      if (!rawId) {
+        return ctx.badRequest('conversation id is required (in path param or conversation_id)');
       }
 
-      const platformConvId = String(rawConvId);
+      const convId = Number(rawId);
+      if (Number.isNaN(convId)) {
+        return ctx.badRequest('Invalid conversation id');
+      }
 
       const conversation = await strapi.db.query('api::conversation.conversation').findOne({
-        where: { platform_conv_id: platformConvId },
-        populate: {
-          account: true,
-          platform: true,
-          conversation_members: {
-            populate: ['customer'],
-          },
-        },
+        where: { id: convId },
       });
 
       if (!conversation) {
-        return ctx.notFound(`Conversation with platform_conv_id="${platformConvId}" not found`);
+        return ctx.notFound(`Conversation with id=${convId} not found`);
       }
 
-      const membersRaw = Array.isArray(conversation.conversation_members)
-        ? conversation.conversation_members
-        : [];
+      const members = await strapi.db.query('api::conversation-member.conversation-member').findMany({
+        where: { conversation: convId },
+        orderBy: { id: 'asc' },
+        populate: ['customer'],
+      });
 
-      const members = membersRaw.map((m: any) => ({
-        id: m.id,
-        role: m.role,
-        customer: m.customer
-          ? {
+      const mapped = Array.isArray(members)
+        ? members.map((m: any) => ({
+          id: m.id,
+          role: m.role,
+          customer: m.customer ? {
             id: m.customer.id,
             platform_user_id: m.customer.platform_user_id,
             name: m.customer.name,
-            platform: m.customer.platform ?? null,
-          }
-          : null,
-      }));
+            platform: m.customer.platform,
+          } : null,
+        }))
+        : [];
 
-      const convMeta = {
-        id: conversation.id,
-        platform_conv_id: conversation.platform_conv_id,
-        title: conversation.title ?? null,
-        platform: conversation.platform?.id ?? null,
-        account: conversation.account?.id ?? null,
-      };
-
-      return ctx.send({
-        ok: true,
-        data: members,
-        conversation: convMeta,
-      });
+      return ctx.send({ ok: true, data: mapped });
     } catch (err) {
-      strapi.log.error('Error in getConversationMembers (platform_conv_id mode):', err);
+      strapi.log.error('Error in getConversationMembers:', err);
       return ctx.internalServerError('Failed to fetch conversation members');
     }
   },
