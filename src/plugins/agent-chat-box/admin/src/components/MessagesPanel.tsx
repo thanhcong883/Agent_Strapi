@@ -2,11 +2,11 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Box, Typography, Flex } from '@strapi/design-system';
 import { useFetchClient } from '@strapi/strapi/admin';
 import { useNotifications } from '../contexts/NotificationContext';
+import { getGlobalSocket } from '../utils/globalNotifications';
 
 const PLUGIN_ID = 'agent-chat-box';
 const INITIAL_LOAD = 20;
 const LOAD_MORE_BATCH = 20;
-const REFRESH_INTERVAL = 3000;
 
 interface Conversation {
   id: number;
@@ -57,7 +57,7 @@ interface Props {
   refreshTrigger?: number;
 }
 
-const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
+const MessagesPanel: React.FC<Props> = ({ conversation }) => {
   const { markAsRead, setCurrentConversation } = useNotifications();
   const { get } = useFetchClient();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -97,28 +97,60 @@ const MessagesPanel: React.FC<Props> = ({ conversation, refreshTrigger }) => {
         isLoadingMoreRef.current = false;
         lastMessageCountRef.current = 0;
         loadInitialMessages(conversation.id);
-      } else if (refreshTrigger !== undefined) {
-        console.log('RefreshTrigger changed - checking for new messages immediately');
-        refreshNewMessages(conversation.id);
       }
     } else {
       setMessages([]);
       currentConversationIdRef.current = null;
       setCurrentConversation(null);
     }
-  }, [conversation?.id, refreshTrigger, markAsRead, setCurrentConversation]);
+  }, [conversation?.id, markAsRead, setCurrentConversation]);
 
-  // Auto-refresh every 3 seconds
   useEffect(() => {
     if (!conversation) return;
 
-    const interval = setInterval(() => {
-      if (!isLoadingMoreRef.current) {
-        refreshNewMessages(conversation.id);
-      }
-    }, REFRESH_INTERVAL);
+    const socket = getGlobalSocket();
+    if (!socket) return;
 
-    return () => clearInterval(interval);
+    const handleNewSocketMessage = (data: any) => {
+      if (Number(data.conversationId) !== conversation.id) {
+        return;
+      }
+
+      console.log(' MessagesPanel: Received new message via socket', data.messageId);
+
+      setMessages((prev) => {
+        // Avoid duplicates
+        if (prev.some((m) => m.id === data.messageId)) {
+          console.log(' MessagesPanel: Message already exists, skipping');
+          return prev;
+        }
+
+        const newMessage: Message = {
+          id: data.messageId,
+          sender_type: data.senderType,
+          sender_id: data.senderId || data.customerId,
+          content: data.content,
+          datetime: data.datetime,
+          message_status: 'sent',
+          conversation: conversation as any,
+        };
+
+        const updated = [...prev, newMessage].sort((a, b) => {
+          const timeA = a.datetime ? new Date(a.datetime).getTime() : 0;
+          const timeB = b.datetime ? new Date(b.datetime).getTime() : 0;
+          return timeA - timeB;
+        });
+
+        shouldScrollToBottomRef.current = true;
+        return updated;
+      });
+    };
+
+    socket.on('message:new', handleNewSocketMessage);
+
+    return () => {
+      socket.off('message:new', handleNewSocketMessage);
+    };
   }, [conversation?.id]);
 
   // Auto-scroll to bottom when appropriate

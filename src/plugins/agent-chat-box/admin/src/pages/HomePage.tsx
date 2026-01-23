@@ -10,6 +10,7 @@ import { PLUGIN_ID } from '../pluginId';
 import { useNotifications } from '../contexts/NotificationContext';
 import AgentControl from '../components/AgentControl';
 import { Divider } from '@strapi/design-system';
+import { getGlobalSocket } from '../utils/globalNotifications';
 
 interface Platform { id: number; name: string; }
 interface Conversation { id: number; title?: string | null; }
@@ -21,7 +22,6 @@ const HomePageContent = () => {
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [loadingPlatforms, setLoadingPlatforms] = useState(true);
   const [loadingConversations, setLoadingConversations] = useState(false);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const { get } = useFetchClient();
   const { setCurrentConversation } = useNotifications();
@@ -36,15 +36,24 @@ const HomePageContent = () => {
     }
   }, [selectedPlatform]);
 
+  // Real-time conversation updates via WebSocket
   useEffect(() => {
     if (!selectedPlatform) return;
 
-    const interval = setInterval(() => {
-      loadConversations(selectedPlatform.id, true);
-    }, 5000);
+    const socket = getGlobalSocket();
+    if (!socket) return;
 
-    return () => clearInterval(interval);
-  }, [selectedPlatform]);
+    const handleNewMessageGlobal = () => {
+      console.log('📡 HomePage: New message detected, refreshing conversation list');
+      loadConversations(selectedPlatform.id, true);
+    };
+
+    socket.on('message:new', handleNewMessageGlobal);
+
+    return () => {
+      socket.off('message:new', handleNewMessageGlobal);
+    };
+  }, [selectedPlatform?.id]);
 
   useEffect(() => {
     if (selectedConversation) {
@@ -105,7 +114,6 @@ const HomePageContent = () => {
   };
 
   const handleMessageSent = () => {
-    setRefreshTrigger((prev) => prev + 1);
     if (selectedPlatform) {
       loadConversations(selectedPlatform.id, true);
     }
@@ -203,7 +211,6 @@ const HomePageContent = () => {
                   >
                     <MessagesPanel
                       conversation={selectedConversation}
-                      refreshTrigger={refreshTrigger}
                     />
                   </Box>
 
