@@ -7,6 +7,7 @@ import {
   Button,
   Badge,
   NumberInput,
+  Textarea,
   Tabs,
 } from '@strapi/design-system';
 import { useFetchClient, useNotification } from '@strapi/strapi/admin';
@@ -91,11 +92,12 @@ const SettingsModal: React.FC<{
   initialMinutes: number;
   initialSeconds: number;
   onClose: () => void;
-  onSaveAgent: (minutes: number, seconds: number) => void;
+  onSaveAgent: (minutes: number, seconds: number, botMessage: string) => void;
   savingAgent: boolean;
 }> = ({ conversation, initialMinutes, initialSeconds, onClose, onSaveAgent, savingAgent }) => {
   const [mins, setMins] = useState<number>(initialMinutes);
   const [secs, setSecs] = useState<number>(initialSeconds);
+  const [botMsg, setBotMsg] = useState<string>(conversation?.bot_message || '');
 
   return (
     <SimpleModal
@@ -143,9 +145,31 @@ const SettingsModal: React.FC<{
               </Box>
             </Flex>
 
+            <Box marginTop={4}>
+              <Typography variant="delta" marginBottom={2}>
+                Current Agent Prompt
+              </Typography>
+              <Box padding={3} background="neutral150" hasRadius marginBottom={4} style={{ whiteSpace: 'pre-wrap' }}>
+                <Typography variant="pi" textColor="neutral800">
+                  {conversation?.bot_message || 'No prompt set.'}
+                </Typography>
+              </Box>
+
+              <Typography variant="delta" marginBottom={2}>
+                Update Agent Prompt
+              </Typography>
+              <Textarea
+                placeholder="Enter the prompt for the agent to use when replying..."
+                label="Prompt content"
+                name="botMessage"
+                value={botMsg}
+                onChange={(e: any) => setBotMsg(e.target.value)}
+              />
+            </Box>
+
             <Flex justifyContent="flex-end" marginTop={4}>
               <Button
-                onClick={() => onSaveAgent(mins, secs)}
+                onClick={() => onSaveAgent(mins, secs, botMsg)}
                 loading={savingAgent}
                 size="S"
               >
@@ -240,7 +264,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
     setIsOpen(false);
   };
 
-  const handleSaveAgent = async (m: number, s: number) => {
+  const handleSaveAgent = async (m: number, s: number, botMsg: string) => {
     if (!conversation || typeof conversation.id === 'undefined') {
       isEditingRef.current = false;
       setIsOpen(false);
@@ -252,6 +276,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
       const payload: any = {
         time_to_use_agent: totalSeconds,
         use_agent: conversation.use_agent ?? false,
+        bot_message: botMsg,
       };
 
       await put(`/${PLUGIN_ID}/conversations/${conversation.id}/agent`, payload);
@@ -262,7 +287,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
         type: 'success',
         message: 'Agent configuration saved successfully',
       });
-      // Keep modal open so they can see it saved or move to another tab
+      
     } catch (err) {
       console.error('Failed to save time_to_use_agent', err);
     } finally {

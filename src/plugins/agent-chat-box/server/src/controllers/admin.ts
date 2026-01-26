@@ -213,7 +213,7 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
   async updateAgentStatus(ctx: any) {
     try {
       const { id } = ctx.params;
-      const { use_agent, time_to_use_agent } = ctx.request.body;
+      const { use_agent, time_to_use_agent, bot_message } = ctx.request.body;
 
       const conversationId = Number(id);
       if (Number.isNaN(conversationId)) {
@@ -225,6 +225,7 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
         data: {
           use_agent: use_agent ?? false,
           time_to_use_agent: time_to_use_agent || null,
+          bot_message: bot_message || null,
         },
       });
 

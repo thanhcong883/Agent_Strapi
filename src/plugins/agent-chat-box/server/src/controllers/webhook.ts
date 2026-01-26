@@ -653,7 +653,13 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
         }))
         : [];
 
-      return ctx.send({ ok: true, data: mapped });
+      return ctx.send({
+        ok: true,
+        data: mapped,
+        meta: {
+          bot_message: conversation.bot_message
+        }
+      });
     } catch (err) {
       strapi.log.error('Error in getConversationMembers:', err);
       return ctx.internalServerError('Failed to fetch conversation members');
