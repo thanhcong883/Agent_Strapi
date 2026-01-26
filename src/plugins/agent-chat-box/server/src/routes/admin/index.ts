@@ -56,6 +56,18 @@ export default () => ({
       handler: 'admin.updateAgentStatus',
       config: { policies: [] },
     },
+    {
+      method: 'GET',
+      path: '/conversations/:id/members',
+      handler: 'admin.getConversationMembers',
+      config: { policies: [] },
+    },
+    {
+      method: 'PUT',
+      path: '/members/:id',
+      handler: 'admin.updateConversationMember',
+      config: { policies: [] },
+    },
   ],
 
 });

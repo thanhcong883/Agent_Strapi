@@ -7,10 +7,12 @@ import {
   Button,
   Badge,
   NumberInput,
+  Tabs,
 } from '@strapi/design-system';
-import { useFetchClient } from '@strapi/strapi/admin';
+import { useFetchClient, useNotification } from '@strapi/strapi/admin';
 import { Cog } from '@strapi/icons';
 import { PLUGIN_ID } from '../pluginId';
+import MemberRoleModal from './MemberRoleModal';
 
 interface Conversation {
   id: number;
@@ -30,7 +32,8 @@ const SimpleModal: React.FC<{
   onClose: () => void;
   footer?: React.ReactNode;
   children?: React.ReactNode;
-}> = ({ title, onClose, footer, children }) => {
+  width?: number;
+}> = ({ title, onClose, footer, children, width = 520 }) => {
   const elRef = useRef<HTMLDivElement | null>(null);
   if (!elRef.current) elRef.current = document.createElement('div');
 
@@ -52,7 +55,7 @@ const SimpleModal: React.FC<{
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 9999,
+        zIndex: 500,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -64,11 +67,11 @@ const SimpleModal: React.FC<{
         onClick={onClose}
         style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }}
       />
-      <div style={{ position: 'relative', zIndex: 10000, width: 520 }}>
+      <div style={{ position: 'relative', zIndex: 501, width: width }}>
         <Box padding={4} background="neutral0" hasRadius shadow="tableShadow">
           <Flex direction="column" alignItems="stretch" gap={3}>
             <Flex justifyContent="space-between" alignItems="center">
-              <Typography as="h2">{title}</Typography>
+              <Typography as="h2" variant="beta">{title}</Typography>
             </Flex>
 
             <div>{children}</div>
@@ -83,68 +86,94 @@ const SimpleModal: React.FC<{
   return createPortal(modal, elRef.current);
 };
 
-const AgentConfigModal: React.FC<{
+const SettingsModal: React.FC<{
+  conversation: Conversation;
   initialMinutes: number;
   initialSeconds: number;
   onClose: () => void;
-  onSave: (minutes: number, seconds: number) => void;
-  saving: boolean;
-}> = ({ initialMinutes, initialSeconds, onClose, onSave, saving }) => {
+  onSaveAgent: (minutes: number, seconds: number) => void;
+  savingAgent: boolean;
+}> = ({ conversation, initialMinutes, initialSeconds, onClose, onSaveAgent, savingAgent }) => {
   const [mins, setMins] = useState<number>(initialMinutes);
   const [secs, setSecs] = useState<number>(initialSeconds);
 
   return (
     <SimpleModal
-      title="Time the agent will wait after a customer's message without a reply"
+      title="Conversation Settings"
       onClose={onClose}
-      footer={
-        <Flex justifyContent="flex-end" gap={2}>
-          <Button onClick={onClose} variant="tertiary" size="S">Cancel</Button>
-          <Button onClick={() => onSave(Math.max(0, Math.floor(mins || 0)), Math.max(0, Math.min(59, Math.floor(secs || 0))))} loading={saving} size="S">
-            {saving ? 'Saving...' : 'Save'}
-          </Button>
-        </Flex>
-      }
+      width={640}
     >
-      <Box paddingTop={1}>
-        <Flex gap={3} alignItems="center">
-          <Box style={{ width: 120 }}>
-            <Typography variant="pi" style={{ fontSize: 11 }}>Minutes</Typography>
-            <NumberInput
-              name="agentMinutes"
-              value={mins}
-              onValueChange={(v: any) => setMins(Math.max(0, Math.floor(Number(v) || 0)))}
-              step={1}
-              min={0}
+      <Tabs.Root variant="simple" defaultValue="agent">
+        <Tabs.List>
+          <Tabs.Trigger value="agent">Agent Config</Tabs.Trigger>
+          <Tabs.Trigger value="members">Members</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="agent">
+          <Box paddingTop={4} paddingBottom={4}>
+            <Typography variant="delta" marginBottom={2}>
+              Auto-reply Timer
+            </Typography>
+            <Flex gap={3} alignItems="center">
+              <Box style={{ width: 120 }}>
+                <Typography variant="pi" style={{ fontSize: 11 }}>Minutes</Typography>
+                <NumberInput
+                  name="agentMinutes"
+                  value={mins}
+                  onValueChange={(v: any) => setMins(Math.max(0, Math.floor(Number(v) || 0)))}
+                  step={1}
+                  min={0}
+                />
+              </Box>
+
+              <Box style={{ width: 120 }}>
+                <Typography variant="pi" style={{ fontSize: 11 }}>Seconds</Typography>
+                <NumberInput
+                  name="agentSeconds"
+                  value={secs}
+                  onValueChange={(v: any) => {
+                    let val = Math.floor(Number(v) || 0);
+                    if (val < 0) val = 0;
+                    if (val > 59) val = 59;
+                    setSecs(val);
+                  }}
+                  step={1}
+                  min={0}
+                  max={59}
+                />
+              </Box>
+            </Flex>
+
+            <Flex justifyContent="flex-end" marginTop={4}>
+              <Button
+                onClick={() => onSaveAgent(mins, secs)}
+                loading={savingAgent}
+                size="S"
+              >
+                Save Agent Settings
+              </Button>
+            </Flex>
+          </Box>
+        </Tabs.Content>
+        <Tabs.Content value="members">
+          <Box paddingTop={2}>
+            <MemberRoleModal
+              conversationId={conversation.id}
+              onClose={onClose}
             />
           </Box>
+        </Tabs.Content>
+      </Tabs.Root>
 
-          <Box style={{ width: 120 }}>
-            <Typography variant="pi" style={{ fontSize: 11 }}>Seconds</Typography>
-            <NumberInput
-              name="agentSeconds"
-              value={secs}
-              onValueChange={(v: any) => {
-                let val = Math.floor(Number(v) || 0);
-                if (val < 0) val = 0;
-                if (val > 59) val = 59;
-                setSecs(val);
-              }}
-              step={1}
-              min={0}
-              max={59}
-            />
-          </Box>
-
-  
-        </Flex>
-      </Box>
+      <Flex justifyContent="flex-end" marginTop={2} style={{ borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
+        <Button onClick={onClose} variant="tertiary" size="S">Close</Button>
+      </Flex>
     </SimpleModal>
   );
 };
 
 const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
   const { put } = useFetchClient();
+  const { toggleNotification } = useNotification();
 
   const [localIsActive, setLocalIsActive] = useState<boolean>(conversation?.use_agent ?? false);
   const [toggleLoading, setToggleLoading] = useState(false);
@@ -192,7 +221,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
     }
   };
 
-  const openEdit = () => {
+  const openSettings = () => {
     isEditingRef.current = true;
     const t = conversation?.time_to_use_agent;
     const asNum = Number(t);
@@ -206,12 +235,12 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
     setIsOpen(true);
   };
 
-  const closeEdit = () => {
+  const closeSettings = () => {
     isEditingRef.current = false;
     setIsOpen(false);
   };
 
-  const handleSaveFromModal = async (m: number, s: number) => {
+  const handleSaveAgent = async (m: number, s: number) => {
     if (!conversation || typeof conversation.id === 'undefined') {
       isEditingRef.current = false;
       setIsOpen(false);
@@ -227,23 +256,19 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
 
       await put(`/${PLUGIN_ID}/conversations/${conversation.id}/agent`, payload);
 
-      isEditingRef.current = false;
-      setIsOpen(false);
       if (onUpdate) onUpdate();
+
+      toggleNotification({
+        type: 'success',
+        message: 'Agent configuration saved successfully',
+      });
+      // Keep modal open so they can see it saved or move to another tab
     } catch (err) {
       console.error('Failed to save time_to_use_agent', err);
     } finally {
       setSaving(false);
     }
   };
-
-  const configuredSeconds = (() => {
-    const t = conversation?.time_to_use_agent;
-    if (t == null || t === '') return 0;
-    const asNum = Number(t);
-    if (!Number.isNaN(asNum)) return Math.max(0, Math.floor(asNum));
-    return 0;
-  })();
 
   return (
     <>
@@ -279,11 +304,11 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
           </Button>
 
           <Button
-            onClick={openEdit}
+            onClick={openSettings}
             variant="tertiary"
             size="S"
             disabled={!conversation}
-            aria-label="Configure reply timeout"
+            aria-label="Configuration"
           >
             <Cog />
           </Button>
@@ -292,13 +317,14 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
         <Box style={{ flex: 1 }} />
       </Flex>
 
-      {isOpen && (
-        <AgentConfigModal
+      {isOpen && conversation && (
+        <SettingsModal
+          conversation={conversation}
           initialMinutes={modalInitMins}
           initialSeconds={modalInitSecs}
-          onClose={closeEdit}
-          onSave={handleSaveFromModal}
-          saving={saving}
+          onClose={closeSettings}
+          onSaveAgent={handleSaveAgent}
+          savingAgent={saving}
         />
       )}
     </>

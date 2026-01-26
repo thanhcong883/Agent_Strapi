@@ -245,6 +245,74 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
   },
 
 
+  async getConversationMembers(ctx: any) {
+    try {
+      const { id } = ctx.params;
+
+      const conversation = await strapi.db.query('api::conversation.conversation').findOne({
+        where: { id },
+      });
+
+      if (!conversation) {
+        return ctx.notFound(`Conversation with id=${id} not found`);
+      }
+
+      const members = await strapi.db.query('api::conversation-member.conversation-member').findMany({
+        where: { conversation: id },
+        orderBy: { id: 'asc' },
+        populate: ['customer'],
+      });
+
+      const mapped = Array.isArray(members)
+        ? members.map((m: any) => ({
+          id: m.id,
+          role: m.role,
+          role_app: m.role_app,
+          customer: m.customer ? {
+            id: m.customer.id,
+            platform_user_id: m.customer.platform_user_id,
+            name: m.customer.name,
+            platform: m.customer.platform,
+          } : null,
+        }))
+        : [];
+
+      return ctx.send({ ok: true, data: mapped });
+    } catch (err) {
+      strapi.log.error('Error in getConversationMembers:', err);
+      return ctx.internalServerError('Failed to fetch conversation members');
+    }
+  },
+
+  async updateConversationMember(ctx: any) {
+    try {
+      const { id } = ctx.params;
+      const { role_app } = ctx.request.body;
+
+      if (!['admin', 'customer'].includes(role_app)) {
+        return ctx.badRequest('Invalid role_app. Must be admin or customer');
+      }
+
+      const member = await strapi.db.query('api::conversation-member.conversation-member').findOne({
+        where: { id },
+      });
+
+      if (!member) {
+        return ctx.notFound(`Member with id=${id} not found`);
+      }
+
+      const updated = await strapi.db.query('api::conversation-member.conversation-member').update({
+        where: { id },
+        data: { role_app },
+      });
+
+      return ctx.send({ ok: true, data: updated });
+    } catch (err) {
+      strapi.log.error('Error in updateConversationMember:', err);
+      return ctx.internalServerError('Failed to update conversation member');
+    }
+  },
+
 });
 
 export default admin;

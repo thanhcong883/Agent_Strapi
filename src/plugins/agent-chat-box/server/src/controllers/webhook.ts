@@ -157,7 +157,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           if (!member) {
             await strapi.db.query('api::conversation-member.conversation-member').create({
               data: {
-                role: 'customer',
+                role_app: 'customer',
                 conversation: conversation.id,
                 customer: customer.id,
               },
