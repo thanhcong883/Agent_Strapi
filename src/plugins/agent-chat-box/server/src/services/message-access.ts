@@ -111,26 +111,14 @@ export default ({ strapi }) => ({
             strapi.log.error('Failed to send outbound webhook in createMessageAsBot:', err);
         }
 
-        return message;
-    },
-
-
-    async createMessageAsCustomer(customerId: number, conversationId: number, content: string) {
-        const hasAccess = await this.isCustomerInConversation(customerId, conversationId);
-
-        if (!hasAccess) {
-            throw new Error('Customer is not a member of this conversation');
-        }
-
-        const now = new Date();
-        const message = await strapi.entityService.create('api::message.message', {
-            data: {
-                conversation: conversationId,
-                sender_type: 'customer',
-                content,
-                datetime: now,
-                publishedAt: now,
-            },
+        strapi.eventHub.emit('message:new', {
+            messageId: message.id,
+            conversationId: Number(conversationId),
+            customerId: null,
+            senderId: accountId,
+            senderType: 'bot',
+            content,
+            datetime: message.datetime,
         });
 
         return message;

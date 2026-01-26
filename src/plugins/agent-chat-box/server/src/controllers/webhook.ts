@@ -643,6 +643,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
         ? members.map((m: any) => ({
           id: m.id,
           role: m.role,
+          role_app: m.role_app,
           customer: m.customer ? {
             id: m.customer.id,
             platform_user_id: m.customer.platform_user_id,
