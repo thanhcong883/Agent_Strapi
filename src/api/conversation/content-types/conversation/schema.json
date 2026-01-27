@@ -59,6 +59,13 @@
     },
     "bot_message": {
       "type": "text"
+    },
+    "group_admin": {
+      "type": "boolean",
+      "default": false
+    },
+    "bot_sent_to": {
+      "type": "text"
     }
   }
 }

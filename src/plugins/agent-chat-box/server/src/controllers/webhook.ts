@@ -20,6 +20,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
         try {
           const {
             platform_user_id,
+            sender_id,
             name,
             platform_id: platform_id_raw,
             platform_conv_id,
@@ -28,15 +29,15 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             account_id: account_id_raw,
             platform_msg_id,
             content,
-            sender_type = 'customer',
             sender_time,
           } = item;
 
           const platform_id = platform_id_raw ? Number(platform_id_raw) : null;
           const account_id_str = account_id_raw ? String(account_id_raw) : null;
-          const customer_name = name || platform_user_id;
+          const effective_sender_id = sender_id || platform_user_id;
+          const customer_name = name || effective_sender_id;
           const conversation_type = type || 'private';
-          const conversation_title = title ? title.trim() : (name || platform_user_id);
+          const conversation_title = title ? title.trim() : (name || effective_sender_id);
 
           let datetime: Date;
           if (sender_time) {
@@ -62,11 +63,11 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             strapi.log.debug('No sender_time provided, using current time');
           }
 
-          if (!platform_user_id || !content) {
+          if (!effective_sender_id || !content) {
             results.push({
               ok: false,
               reason: 'missing_required_fields',
-              required: ['platform_user_id', 'content'],
+              required: ['sender_id or platform_user_id', 'content'],
               payload: item,
             });
             continue;
@@ -91,7 +92,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
           let customer = await strapi.db.query('api::customer.customer').findOne({
             where: {
-              platform_user_id,
+              platform_user_id: effective_sender_id,
               platform: platform.id,
             },
           });
@@ -99,7 +100,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           if (!customer) {
             customer = await strapi.db.query('api::customer.customer').create({
               data: {
-                platform_user_id,
+                platform_user_id: effective_sender_id,
                 name: customer_name,
                 platform: platform.id,
               },
@@ -147,7 +148,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             });
           }
 
-          const member = await strapi.db.query('api::conversation-member.conversation-member').findOne({
+          let member = await strapi.db.query('api::conversation-member.conversation-member').findOne({
             where: {
               customer: customer.id,
               conversation: conversation.id,
@@ -155,7 +156,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           });
 
           if (!member) {
-            await strapi.db.query('api::conversation-member.conversation-member').create({
+            member = await strapi.db.query('api::conversation-member.conversation-member').create({
               data: {
                 role_app: 'customer',
                 conversation: conversation.id,
@@ -165,13 +166,15 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             strapi.log.info(`Added customer ${customer.id} to conversation ${conversation.id}`);
           }
 
+          const final_sender_type = member.role_app || 'customer';
+
           const datetimeIso = datetime.toISOString();
 
           const message = await strapi.db.query('api::message.message').create({
             data: {
               conversation: conversation.id,
-              sender_type,
-              sender_id: platform_user_id,
+              sender_type: final_sender_type,
+              sender_id: String(effective_sender_id),
               platform_msg_id,
               content,
               datetime: datetimeIso,
@@ -186,10 +189,11 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             messageId: message.id,
             conversationId: conversation.id,
             customerId: customer.id,
-            senderType: sender_type,
+            senderType: final_sender_type,
             content,
             datetime: message.datetime,
           });
+
 
           results.push({
             ok: true,

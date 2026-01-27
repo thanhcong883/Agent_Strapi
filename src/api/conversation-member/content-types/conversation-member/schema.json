@@ -11,14 +11,6 @@
   },
   "pluginOptions": {},
   "attributes": {
-    "role": {
-      "type": "enumeration",
-      "enum": [
-        "admin",
-        "bot",
-        "customer"
-      ]
-    },
     "conversation": {
       "type": "relation",
       "relation": "manyToOne",
@@ -33,6 +25,7 @@
     },
     "role_app": {
       "type": "enumeration",
+      "default": "customer",
       "enum": [
         "admin",
         "customer"

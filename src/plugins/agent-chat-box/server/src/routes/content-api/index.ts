@@ -5,28 +5,28 @@ export default () => ({
       method: 'POST',
       path: '/webhook/sync-message',
       handler: 'webhook.syncMessage',
-      config: { auth: false },
+      config: { policies: [] },
     },
 
     {
       method: 'PUT',
       path: '/webhook/message-status',
       handler: 'webhook.receiveMessageStatus',
-      config: { auth: false },
+      config: { policies: [] },
     },
 
     {
       method: 'GET',
       path: '/webhook/conversation/:id',
       handler: 'webhook.getConversation',
-      config: { auth: false },
+      config: { policies: [] },
+
     },
 
     {
       method: 'GET',
       path: '/webhook/conversation/:id/messages',
       handler: 'webhook.getMessages',
-      config: { auth: false },
     },
 
     {

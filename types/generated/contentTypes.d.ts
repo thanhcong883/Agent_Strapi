@@ -491,8 +491,8 @@ export interface ApiConversationMemberConversationMember
     > &
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
-    role: Schema.Attribute.Enumeration<['admin', 'bot', 'customer']>;
-    role_app: Schema.Attribute.Enumeration<['admin', 'customer']>;
+    role_app: Schema.Attribute.Enumeration<['admin', 'customer']> &
+      Schema.Attribute.DefaultTo<'customer'>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -513,6 +513,7 @@ export interface ApiConversationConversation
   attributes: {
     account: Schema.Attribute.Relation<'manyToOne', 'api::account.account'>;
     bot_message: Schema.Attribute.Text;
+    bot_sent_to: Schema.Attribute.Text;
     conversation_members: Schema.Attribute.Relation<
       'oneToMany',
       'api::conversation-member.conversation-member'
@@ -520,6 +521,7 @@ export interface ApiConversationConversation
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    group_admin: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -569,6 +571,7 @@ export interface ApiCustomerCustomer extends Struct.CollectionTypeSchema {
     platform: Schema.Attribute.Relation<'manyToOne', 'api::platform.platform'>;
     platform_user_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
+    role: Schema.Attribute.Enumeration<['admin', 'boss', 'customer']>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
