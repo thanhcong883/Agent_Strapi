@@ -138,7 +138,8 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
         const updated = [...prev, newMessage].sort((a, b) => {
           const timeA = a.datetime ? new Date(a.datetime).getTime() : 0;
           const timeB = b.datetime ? new Date(b.datetime).getTime() : 0;
-          return timeA - timeB;
+          if (timeA !== timeB) return timeA - timeB;
+          return (a.id || 0) - (b.id || 0);
         });
 
         shouldScrollToBottomRef.current = true;
@@ -320,7 +321,8 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
         updatedMessages.sort((a, b) => {
           const timeA = a.datetime ? new Date(a.datetime).getTime() : 0;
           const timeB = b.datetime ? new Date(b.datetime).getTime() : 0;
-          return timeA - timeB;
+          if (timeA !== timeB) return timeA - timeB;
+          return (a.id || 0) - (b.id || 0);
         });
 
         setMessages(updatedMessages);

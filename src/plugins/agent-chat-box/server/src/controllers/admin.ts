@@ -94,7 +94,7 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const messages = await strapi.entityService.findMany('api::message.message', {
         filters,
-        sort: { datetime: 'desc' },
+        sort: { datetime: 'desc', id: 'desc' },
         limit: Number(limit),
         populate: {
           conversation: {
@@ -267,7 +267,6 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
       const mapped = Array.isArray(members)
         ? members.map((m: any) => ({
           id: m.id,
-          role: m.role,
           role_app: m.role_app,
           customer: m.customer ? {
             id: m.customer.id,

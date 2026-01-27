@@ -423,7 +423,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const findOptions: any = {
         where: filters,
-        orderBy: { datetime: 'desc' },
+        orderBy: { datetime: 'desc', id: 'desc' },
       };
 
       if (hasLimit) {
@@ -646,7 +646,6 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
       const mapped = Array.isArray(members)
         ? members.map((m: any) => ({
           id: m.id,
-          role: m.role,
           role_app: m.role_app,
           customer: m.customer ? {
             id: m.customer.id,
