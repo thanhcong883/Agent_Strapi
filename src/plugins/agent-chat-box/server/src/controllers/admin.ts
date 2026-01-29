@@ -256,8 +256,30 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
       }
 
       const data: any = {};
-      if (typeof group_admin !== 'undefined') data.group_admin = group_admin;
-      if (typeof bot_sent_to !== 'undefined') data.bot_sent_to = bot_sent_to;
+
+      // Handle group_admin and auto-disable agent
+      if (typeof group_admin !== 'undefined') {
+        data.group_admin = group_admin;
+        // Auto-disable agent when group_admin is enabled
+        if (group_admin === true) {
+          data.use_agent = false;
+        }
+      }
+
+      // Handle bot_sent_to - parse JSON string to array
+      if (typeof bot_sent_to !== 'undefined') {
+        if (typeof bot_sent_to === 'string') {
+          try {
+            data.bot_sent_to = JSON.parse(bot_sent_to);
+          } catch (e) {
+            strapi.log.warn('Failed to parse bot_sent_to, using empty array');
+            data.bot_sent_to = [];
+          }
+        } else {
+          data.bot_sent_to = bot_sent_to;
+        }
+      }
+
       if (typeof use_agent !== 'undefined') data.use_agent = use_agent;
       if (typeof time_to_use_agent !== 'undefined') data.time_to_use_agent = time_to_use_agent;
       if (typeof bot_message !== 'undefined') data.bot_message = bot_message;

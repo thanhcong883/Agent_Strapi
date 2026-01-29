@@ -65,7 +65,7 @@
       "default": false
     },
     "bot_sent_to": {
-      "type": "text"
+      "type": "json"
     }
   }
 }

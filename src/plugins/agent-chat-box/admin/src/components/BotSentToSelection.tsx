@@ -58,11 +58,17 @@ const BotSentToSelection: React.FC<Props> = ({ conversationId, initialSelected, 
 
     const handleToggle = (id: string) => {
         setSelectedIds(prev => {
-            if (prev.includes(id)) {
-                return prev.filter(i => i !== id);
-            }
-            return [...prev, id];
+            const newSelected = prev.includes(id)
+                ? prev.filter(i => i !== id)
+                : [...prev, id];
+            console.log('Toggle conversation ID:', id, 'New selected:', newSelected);
+            return newSelected;
         });
+    };
+
+    const handleSave = () => {
+        console.log('Saving recipients:', selectedIds);
+        onSave(selectedIds);
     };
 
     if (loading) {
@@ -86,24 +92,32 @@ const BotSentToSelection: React.FC<Props> = ({ conversationId, initialSelected, 
                         <Typography>No group admin conversations found.</Typography>
                     </Box>
                 ) : (
-                    groupAdminConversations.map((conversation) => (
-                        <Box key={conversation.id} padding={3} style={{ borderBottom: '1px solid #f6f6f9' }}>
-                            <Checkbox
-                                onValueChange={() => handleToggle(String(conversation.id))}
-                                value={selectedIds.includes(String(conversation.id))}
-                            >
-                                <Flex direction="column" alignItems="flex-start">
-                                    <Typography fontWeight="bold">{conversation.title || `Conversation #${conversation.id}`}</Typography>
-                                    <Typography variant="pi" textColor="neutral600">ID: {conversation.platform_conv_id || conversation.id}</Typography>
-                                </Flex>
-                            </Checkbox>
-                        </Box>
-                    ))
+                    groupAdminConversations.map((conversation) => {
+                        const convId = String(conversation.id);
+                        const isChecked = selectedIds.includes(convId);
+
+                        return (
+                            <Box key={conversation.id} padding={3} style={{ borderBottom: '1px solid #f6f6f9' }}>
+                                <Checkbox
+                                    checked={isChecked}
+                                    onCheckedChange={(checked: boolean) => {
+                                        console.log('Checkbox changed:', convId, checked);
+                                        handleToggle(convId);
+                                    }}
+                                >
+                                    <Flex direction="column" alignItems="flex-start">
+                                        <Typography fontWeight="bold">{conversation.title || `Conversation #${conversation.id}`}</Typography>
+                                        <Typography variant="pi" textColor="neutral600">ID: {conversation.platform_conv_id || conversation.id}</Typography>
+                                    </Flex>
+                                </Checkbox>
+                            </Box>
+                        );
+                    })
                 )}
             </Box>
 
             <Flex justifyContent="flex-end" gap={2}>
-                <Button variant="default" size="S" onClick={() => onSave(selectedIds)} loading={saving}>
+                <Button variant="default" size="S" onClick={handleSave} loading={saving}>
                     Save Recipients
                 </Button>
             </Flex>

@@ -196,8 +196,11 @@ const SettingsModal: React.FC<{
             <BotSentToSelection
               conversationId={conversation.id}
               initialSelected={(() => {
+                // Handle both string (old format) and array (new JSON format)
+                if (!conversation.bot_sent_to) return [];
+                if (Array.isArray(conversation.bot_sent_to)) return conversation.bot_sent_to;
                 try {
-                  return JSON.parse(conversation.bot_sent_to || '[]');
+                  return JSON.parse(conversation.bot_sent_to);
                 } catch (e) {
                   return [];
                 }
@@ -323,7 +326,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
     setSavingRecipients(true);
     try {
       await put(`/${PLUGIN_ID}/conversations/${conversation.id}`, {
-        bot_sent_to: JSON.stringify(recipients),
+        bot_sent_to: recipients, // Send array directly, backend will handle it
       });
 
       if (onUpdate) onUpdate();

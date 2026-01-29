@@ -513,7 +513,7 @@ export interface ApiConversationConversation
   attributes: {
     account: Schema.Attribute.Relation<'manyToOne', 'api::account.account'>;
     bot_message: Schema.Attribute.Text;
-    bot_sent_to: Schema.Attribute.Text;
+    bot_sent_to: Schema.Attribute.JSON;
     conversation_members: Schema.Attribute.Relation<
       'oneToMany',
       'api::conversation-member.conversation-member'
