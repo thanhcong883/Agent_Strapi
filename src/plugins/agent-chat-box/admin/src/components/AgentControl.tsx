@@ -195,8 +195,8 @@ const SettingsModal: React.FC<{
           <Box paddingTop={4}>
             <BotSentToSelection
               conversationId={conversation.id}
+              platformId={conversation.platform?.id}
               initialSelected={(() => {
-                // Handle both string (old format) and array (new JSON format)
                 if (!conversation.bot_sent_to) return [];
                 if (Array.isArray(conversation.bot_sent_to)) return conversation.bot_sent_to;
                 try {

@@ -19,12 +19,13 @@ interface Conversation {
 
 interface Props {
     conversationId: number;
+    platformId?: number;
     initialSelected: string[];
     onSave: (selected: string[]) => void;
     saving: boolean;
 }
 
-const BotSentToSelection: React.FC<Props> = ({ conversationId, initialSelected, onSave, saving }) => {
+const BotSentToSelection: React.FC<Props> = ({ conversationId, platformId, initialSelected, onSave, saving }) => {
     const { get } = useFetchClient();
     const { toggleNotification } = useNotification();
     const [groupAdminConversations, setGroupAdminConversations] = useState<Conversation[]>([]);
@@ -33,7 +34,7 @@ const BotSentToSelection: React.FC<Props> = ({ conversationId, initialSelected, 
 
     useEffect(() => {
         fetchGroupAdminConversations();
-    }, []);
+    }, [platformId]);
 
     useEffect(() => {
         setSelectedIds(initialSelected || []);
@@ -42,7 +43,8 @@ const BotSentToSelection: React.FC<Props> = ({ conversationId, initialSelected, 
     const fetchGroupAdminConversations = async () => {
         setLoading(true);
         try {
-            const res = await get(`/${PLUGIN_ID}/group-admin-conversations`);
+            const query = platformId ? `?platformId=${platformId}` : '';
+            const res = await get(`/${PLUGIN_ID}/group-admin-conversations${query}`);
             const data = res.data?.data || [];
             setGroupAdminConversations(data);
         } catch (err) {
