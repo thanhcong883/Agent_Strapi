@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Box, Typography, TextInput, Flex } from '@strapi/design-system';
+import { Box, Typography, TextInput, Flex, Badge } from '@strapi/design-system';
 import { Search } from '@strapi/icons';
 import { useNotifications } from '../contexts/NotificationContext';
+import { useFetchClient } from '@strapi/strapi/admin';
 
 const PLUGIN_ID = 'agent-chat-box';
 
@@ -12,6 +13,8 @@ interface Conversation {
   last_message_time?: string | null;
   conversation_members?: any[];
   updatedAt?: string;
+  group_admin?: boolean;
+  bot_sent_to?: string;
 }
 
 interface Props {
@@ -120,7 +123,7 @@ const ConversationsList: React.FC<Props> = ({
                 }}
                 onClick={() => onSelectConversation(conv)}
               >
-                <Flex justifyContent="space-between" alignItems="flex-start">
+                <Flex justifyContent="space-between" alignItems="center">
                   <Flex gap={3} style={{ flex: 1, minWidth: 0 }}>
                     <Box
                       style={{
@@ -135,50 +138,29 @@ const ConversationsList: React.FC<Props> = ({
                         fontWeight: 'bold',
                         fontSize: '18px',
                         flexShrink: 0,
-                        position: 'relative',
                       }}
                     >
                       {displayTitle.charAt(0).toUpperCase()}
-
-                      {unreadCount > 0 && (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            top: -2,
-                            right: -2,
-                            background: '#f44336',
-                            color: 'white',
-                            borderRadius: '10px',
-                            minWidth: '20px',
-                            height: '20px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '11px',
-                            fontWeight: 'bold',
-                            padding: '0 5px',
-                            border: '2px solid white',
-                          }}
-                        >
-                          {unreadCount > 99 ? '99+' : unreadCount}
-                        </div>
-                      )}
                     </Box>
 
                     <Box style={{ flex: 1, minWidth: 0 }}>
-                      <Typography
-                        fontWeight={unreadCount > 0 ? 'bold' : 'semiBold'}
-                        style={{
-                          color: isSelected ? '#4285f4' : '#32324d',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          fontSize: '15px',
-                          display: 'block',
-                        }}
-                      >
-                        {displayTitle}
-                      </Typography>
+                      <Flex alignItems="center" gap={1}>
+                        <Typography
+                          fontWeight={unreadCount > 0 ? 'bold' : 'semiBold'}
+                          style={{
+                            color: isSelected ? '#4285f4' : '#32324d',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            fontSize: '15px',
+                          }}
+                        >
+                          {displayTitle}
+                        </Typography>
+                        {conv.group_admin && (
+                          <Badge variant="success" size="S">GA</Badge>
+                        )}
+                      </Flex>
                       {conv.last_message_preview && (
                         <Typography
                           variant="pi"
@@ -200,6 +182,7 @@ const ConversationsList: React.FC<Props> = ({
                   </Flex>
 
                   <Flex direction="column" alignItems="flex-end" gap={1}>
+
                     <Typography
                       variant="pi"
                       textColor={isSelected ? 'primary600' : 'neutral600'}
@@ -238,7 +221,7 @@ const ConversationsList: React.FC<Props> = ({
           })
         )}
       </Box>
-    </Box>
+    </Box >
   );
 };
 

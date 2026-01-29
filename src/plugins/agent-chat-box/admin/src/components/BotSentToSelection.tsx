@@ -1,0 +1,114 @@
+import React, { useEffect, useState } from 'react';
+import {
+    Box,
+    Flex,
+    Typography,
+    Checkbox,
+    Loader,
+    Divider,
+    Button
+} from '@strapi/design-system';
+import { useFetchClient, useNotification } from '@strapi/strapi/admin';
+import { PLUGIN_ID } from '../pluginId';
+
+interface Conversation {
+    id: number;
+    title?: string | null;
+    platform_conv_id?: string;
+}
+
+interface Props {
+    conversationId: number;
+    initialSelected: string[];
+    onSave: (selected: string[]) => void;
+    saving: boolean;
+}
+
+const BotSentToSelection: React.FC<Props> = ({ conversationId, initialSelected, onSave, saving }) => {
+    const { get } = useFetchClient();
+    const { toggleNotification } = useNotification();
+    const [groupAdminConversations, setGroupAdminConversations] = useState<Conversation[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [selectedIds, setSelectedIds] = useState<string[]>(initialSelected || []);
+
+    useEffect(() => {
+        fetchGroupAdminConversations();
+    }, []);
+
+    useEffect(() => {
+        setSelectedIds(initialSelected || []);
+    }, [initialSelected]);
+
+    const fetchGroupAdminConversations = async () => {
+        setLoading(true);
+        try {
+            const res = await get(`/${PLUGIN_ID}/group-admin-conversations`);
+            const data = res.data?.data || [];
+            setGroupAdminConversations(data);
+        } catch (err) {
+            console.error('Failed to fetch group admin conversations', err);
+            toggleNotification({
+                type: 'danger',
+                message: 'Failed to load group admin conversations',
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleToggle = (id: string) => {
+        setSelectedIds(prev => {
+            if (prev.includes(id)) {
+                return prev.filter(i => i !== id);
+            }
+            return [...prev, id];
+        });
+    };
+
+    if (loading) {
+        return (
+            <Flex justifyContent="center" padding={4}>
+                <Loader>Loading recipients...</Loader>
+            </Flex>
+        );
+    }
+
+    return (
+        <Box>
+            <Typography variant="delta" marginBottom={2}>Bot Message Recipients</Typography>
+            <Typography variant="pi" textColor="neutral600" marginBottom={4} as="p">
+                Select group admin conversations that should receive bot notifications.
+            </Typography>
+
+            <Box marginTop={3} marginBottom={4} style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #eaeaef', borderRadius: '4px' }}>
+                {groupAdminConversations.length === 0 ? (
+                    <Box padding={4}>
+                        <Typography>No group admin conversations found.</Typography>
+                    </Box>
+                ) : (
+                    groupAdminConversations.map((conversation) => (
+                        <Box key={conversation.id} padding={3} style={{ borderBottom: '1px solid #f6f6f9' }}>
+                            <Checkbox
+                                onValueChange={() => handleToggle(String(conversation.id))}
+                                value={selectedIds.includes(String(conversation.id))}
+                            >
+                                <Flex direction="column" alignItems="flex-start">
+                                    <Typography fontWeight="bold">{conversation.title || `Conversation #${conversation.id}`}</Typography>
+                                    <Typography variant="pi" textColor="neutral600">ID: {conversation.platform_conv_id || conversation.id}</Typography>
+                                </Flex>
+                            </Checkbox>
+                        </Box>
+                    ))
+                )}
+            </Box>
+
+            <Flex justifyContent="flex-end" gap={2}>
+                <Button variant="default" size="S" onClick={() => onSave(selectedIds)} loading={saving}>
+                    Save Recipients
+                </Button>
+            </Flex>
+        </Box>
+    );
+};
+
+export default BotSentToSelection;

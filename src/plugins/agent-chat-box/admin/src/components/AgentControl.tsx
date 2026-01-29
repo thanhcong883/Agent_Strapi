@@ -14,12 +14,14 @@ import { useFetchClient, useNotification } from '@strapi/strapi/admin';
 import { Cog } from '@strapi/icons';
 import { PLUGIN_ID } from '../pluginId';
 import MemberRoleModal from './MemberRoleModal';
+import BotSentToSelection from './BotSentToSelection';
 
 interface Conversation {
   id: number;
   title?: string | null;
   use_agent?: boolean;
   time_to_use_agent?: any;
+  group_admin?: boolean;
   [k: string]: any;
 }
 
@@ -93,8 +95,10 @@ const SettingsModal: React.FC<{
   initialSeconds: number;
   onClose: () => void;
   onSaveAgent: (minutes: number, seconds: number, botMessage: string) => void;
+  onSaveRecipients: (recipients: string[]) => void;
   savingAgent: boolean;
-}> = ({ conversation, initialMinutes, initialSeconds, onClose, onSaveAgent, savingAgent }) => {
+  savingRecipients: boolean;
+}> = ({ conversation, initialMinutes, initialSeconds, onClose, onSaveAgent, onSaveRecipients, savingAgent, savingRecipients }) => {
   const [mins, setMins] = useState<number>(initialMinutes);
   const [secs, setSecs] = useState<number>(initialSeconds);
   const [botMsg, setBotMsg] = useState<string>(conversation?.bot_message || '');
@@ -109,6 +113,7 @@ const SettingsModal: React.FC<{
         <Tabs.List>
           <Tabs.Trigger value="agent">Agent Config</Tabs.Trigger>
           <Tabs.Trigger value="members">Members</Tabs.Trigger>
+          <Tabs.Trigger value="recipients">Bot Recipients</Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="agent">
           <Box paddingTop={4} paddingBottom={4}>
@@ -186,6 +191,22 @@ const SettingsModal: React.FC<{
             />
           </Box>
         </Tabs.Content>
+        <Tabs.Content value="recipients">
+          <Box paddingTop={4}>
+            <BotSentToSelection
+              conversationId={conversation.id}
+              initialSelected={(() => {
+                try {
+                  return JSON.parse(conversation.bot_sent_to || '[]');
+                } catch (e) {
+                  return [];
+                }
+              })()}
+              onSave={onSaveRecipients}
+              saving={savingRecipients}
+            />
+          </Box>
+        </Tabs.Content>
       </Tabs.Root>
 
       <Flex justifyContent="flex-end" marginTop={2} style={{ borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
@@ -206,6 +227,8 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
   const [modalInitMins, setModalInitMins] = useState<number>(0);
   const [modalInitSecs, setModalInitSecs] = useState<number>(0);
   const [saving, setSaving] = useState(false);
+  const [savingRecipients, setSavingRecipients] = useState(false);
+  const [togglingGroupAdmin, setTogglingGroupAdmin] = useState(false);
 
   const isEditingRef = useRef(false);
 
@@ -287,7 +310,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
         type: 'success',
         message: 'Agent configuration saved successfully',
       });
-      
+
     } catch (err) {
       console.error('Failed to save time_to_use_agent', err);
     } finally {
@@ -295,9 +318,61 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
     }
   };
 
+  const handleSaveRecipients = async (recipients: string[]) => {
+    if (!conversation || typeof conversation.id === 'undefined') return;
+    setSavingRecipients(true);
+    try {
+      await put(`/${PLUGIN_ID}/conversations/${conversation.id}`, {
+        bot_sent_to: JSON.stringify(recipients),
+      });
+
+      if (onUpdate) onUpdate();
+
+      toggleNotification({
+        type: 'success',
+        message: 'Bot recipients updated successfully',
+      });
+    } catch (err) {
+      console.error('Failed to save bot recipients', err);
+      toggleNotification({
+        type: 'danger',
+        message: 'Failed to update bot recipients',
+      });
+    } finally {
+      setSavingRecipients(false);
+    }
+  };
+
+  const handleToggleGroupAdmin = async () => {
+    if (!conversation || typeof conversation.id === 'undefined') return;
+    setTogglingGroupAdmin(true);
+    try {
+      const nextValue = !conversation.group_admin;
+      await put(`/${PLUGIN_ID}/conversations/${conversation.id}`, {
+        group_admin: nextValue,
+      });
+
+      if (onUpdate) onUpdate();
+
+      toggleNotification({
+        type: 'success',
+        message: nextValue ? 'Group Admin enabled' : 'Group Admin disabled',
+      });
+    } catch (err) {
+      console.error('Failed to toggle group admin', err);
+      toggleNotification({
+        type: 'danger',
+        message: 'Failed to update Group Admin status',
+      });
+    } finally {
+      setTogglingGroupAdmin(false);
+    }
+  };
+
+
   return (
     <>
-      <Flex alignItems="center" style={{ width: '100%', gap: 8 }}>
+      <Flex alignItems="center" justifyContent="space-between" style={{ width: '100%', gap: 8 }}>
         <Flex alignItems="center" style={{ gap: 8 }}>
           <Typography variant="sigma" style={{ fontSize: '12px', whiteSpace: 'nowrap' }}>
             AI Agent:
@@ -339,7 +414,16 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
           </Button>
         </Flex>
 
-        <Box style={{ flex: 1 }} />
+        <Flex alignItems="center" gap={2}>
+          <Button
+            onClick={handleToggleGroupAdmin}
+            variant={conversation?.group_admin ? 'success' : 'secondary'}
+            size="S"
+            disabled={!conversation || togglingGroupAdmin}
+          >
+            {togglingGroupAdmin ? '...' : conversation?.group_admin ? 'Group Admin: ON' : 'Group Admin: OFF'}
+          </Button>
+        </Flex>
       </Flex>
 
       {isOpen && conversation && (
@@ -349,7 +433,9 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
           initialSeconds={modalInitSecs}
           onClose={closeSettings}
           onSaveAgent={handleSaveAgent}
+          onSaveRecipients={handleSaveRecipients}
           savingAgent={saving}
+          savingRecipients={savingRecipients}
         />
       )}
     </>

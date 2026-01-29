@@ -651,6 +651,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             id: m.customer.id,
             platform_user_id: m.customer.platform_user_id,
             name: m.customer.name,
+            role: m.customer.role,
             platform: m.customer.platform,
           } : null,
         }))

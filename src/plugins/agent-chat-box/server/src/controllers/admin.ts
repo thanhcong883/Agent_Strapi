@@ -245,6 +245,74 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async updateConversation(ctx: any) {
+    try {
+      const { id } = ctx.params;
+      const { group_admin, bot_sent_to, use_agent, time_to_use_agent, bot_message } = ctx.request.body;
+
+      const conversationId = Number(id);
+      if (Number.isNaN(conversationId)) {
+        return ctx.badRequest('Invalid conversation ID');
+      }
+
+      const data: any = {};
+      if (typeof group_admin !== 'undefined') data.group_admin = group_admin;
+      if (typeof bot_sent_to !== 'undefined') data.bot_sent_to = bot_sent_to;
+      if (typeof use_agent !== 'undefined') data.use_agent = use_agent;
+      if (typeof time_to_use_agent !== 'undefined') data.time_to_use_agent = time_to_use_agent;
+      if (typeof bot_message !== 'undefined') data.bot_message = bot_message;
+
+      const conversation = await strapi.db.query('api::conversation.conversation').update({
+        where: { id: conversationId },
+        data,
+      });
+
+      if (!conversation) {
+        return ctx.notFound('Conversation not found');
+      }
+
+      strapi.log.info(` Updated conversation ${conversationId}: ${JSON.stringify(data)}`);
+
+      return ctx.send({
+        ok: true,
+        data: conversation,
+      });
+    } catch (error) {
+      strapi.log.error('Error updating conversation:', error);
+      return ctx.internalServerError('Failed to update conversation');
+    }
+  },
+
+  async getGroupAdminConversations(ctx: any) {
+    try {
+      const { platformId } = ctx.query;
+
+      const filters: any = {
+        group_admin: true,
+      };
+
+      if (platformId) {
+        filters.platform = { id: platformId };
+      }
+
+      const conversations = await strapi.entityService.findMany(
+        'api::conversation.conversation',
+        {
+          filters,
+          populate: {
+            platform: true,
+          },
+          sort: { title: 'asc' },
+        }
+      );
+
+      return ctx.send({ data: conversations });
+    } catch (error) {
+      strapi.log.error('Error fetching group admin conversations:', error);
+      return ctx.internalServerError('Failed to fetch group admin conversations');
+    }
+  },
+
 
   async getConversationMembers(ctx: any) {
     try {

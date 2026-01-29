@@ -57,6 +57,18 @@ export default () => ({
       config: { policies: [] },
     },
     {
+      method: 'PUT',
+      path: '/conversations/:id',
+      handler: 'admin.updateConversation',
+      config: { policies: [] },
+    },
+    {
+      method: 'GET',
+      path: '/group-admin-conversations',
+      handler: 'admin.getGroupAdminConversations',
+      config: { policies: [] },
+    },
+    {
       method: 'GET',
       path: '/conversations/:id/members',
       handler: 'admin.getConversationMembers',
