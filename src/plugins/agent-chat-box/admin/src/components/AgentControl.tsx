@@ -401,7 +401,8 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
             onClick={handleToggleAgent}
             variant={localIsActive ? 'danger-light' : 'success-light'}
             size="S"
-            disabled={toggleLoading || !conversation}
+            disabled={toggleLoading || !conversation || conversation?.group_admin}
+            title={conversation?.group_admin ? 'Cannot enable agent for Group Admin conversations' : ''}
           >
             {toggleLoading ? '...' : localIsActive ? 'Turn Off' : 'Turn On'}
           </Button>
