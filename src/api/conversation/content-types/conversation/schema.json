@@ -66,6 +66,10 @@
     },
     "bot_sent_to": {
       "type": "json"
+    },
+    "last_read_message_id": {
+      "type": "integer",
+      "default": 0
     }
   }
 }

@@ -6,6 +6,8 @@ const STORAGE_KEY_CURRENT = 'agent-chat-box:current-conversation';
 const STORAGE_KEY_PROCESSED = 'agent-chat-box:processed-messages';
 const STYLE_ID = 'agent-chat-box-menu-badge';
 const PLUGIN_PATH = '/admin/plugins/agent-chat-box';
+const STORAGE_KEY_PLATFORM_MAP = 'agent-chat-box:platform-mapping';
+const STORAGE_KEY_PLATFORM_UNREAD = 'agent-chat-box:platform-unread-counts';
 
 interface UnreadCounts {
   [conversationId: number]: number;
@@ -36,7 +38,7 @@ const writeUnread = (obj: UnreadCounts) => {
   try {
     localStorage.setItem(STORAGE_KEY_UNREAD, JSON.stringify(obj));
     window.dispatchEvent(new CustomEvent('agent-chat-box:unread-changed', { detail: obj }));
-  } catch {}
+  } catch { }
 };
 
 const readLastMessageTimes = (): LastMessageTimes => {
@@ -51,7 +53,7 @@ const readLastMessageTimes = (): LastMessageTimes => {
 const writeLastMessageTimes = (obj: LastMessageTimes) => {
   try {
     localStorage.setItem(STORAGE_KEY_LAST_MSG, JSON.stringify(obj));
-  } catch {}
+  } catch { }
 };
 
 const readProcessed = (): ProcessedMessages => {
@@ -66,14 +68,14 @@ const readProcessed = (): ProcessedMessages => {
 const writeProcessed = (obj: ProcessedMessages) => {
   try {
     localStorage.setItem(STORAGE_KEY_PROCESSED, JSON.stringify(obj));
-  } catch {}
+  } catch { }
 };
 
 const cleanupProcessed = () => {
   const processed = readProcessed();
   const now = Date.now();
   const oneHour = 60 * 60 * 1000;
-  
+
   let changed = false;
   for (const [msgId, timestamp] of Object.entries(processed)) {
     if (now - timestamp > oneHour) {
@@ -81,7 +83,7 @@ const cleanupProcessed = () => {
       changed = true;
     }
   }
-  
+
   if (changed) {
     writeProcessed(processed);
     console.log(' Cleaned up old processed messages');
@@ -124,18 +126,27 @@ const updateBadge = (counts: UnreadCounts) => {
     style.id = STYLE_ID;
     document.head.appendChild(style);
   }
-  
+
   const total = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
   style.innerHTML = total > 0 ? buildBadgeCss(total) : '';
-  
+
   console.log(' Badge updated:', total, 'unread messages');
+};
+
+const findToken = () => {
+  const keys = ['jwtToken', 'token', 'strapi-jwt', 'admin-token'];
+  for (const k of keys) {
+    const v = localStorage.getItem(k) || sessionStorage.getItem(k);
+    if (v && v.length > 50) return v;
+  }
+  return null;
 };
 
 const syncFromServer = async () => {
   try {
-    const jwt = localStorage.getItem('jwtToken') || localStorage.getItem('token');
+    const jwt = findToken();
     if (!jwt) {
-      console.warn(' No JWT token, skipping server sync');
+      console.warn(' Sync: No JWT token found, waiting for manual push from HomePage');
       return;
     }
 
@@ -149,20 +160,23 @@ const syncFromServer = async () => {
     }
 
     const payload = await res.json();
-    const serverCounts = payload?.data ?? payload ?? {};
+    console.log(' Sync: Raw server payload:', payload);
+    const { conversationPlatforms, unreadCounts, platformUnreads } = payload || {};
 
-    if (serverCounts && Object.keys(serverCounts).length > 0) {
-      console.log(' Server unread counts:', serverCounts);
-      
-      const localCounts = readUnread();
-      const merged = { ...localCounts, ...serverCounts };
-      
-      writeUnread(merged);
-      updateBadge(merged);
-    } else {
-      console.log(' No unread messages from server');
-      updateBadge(readUnread());
+    if (conversationPlatforms && Object.keys(conversationPlatforms).length > 0) {
+      localStorage.setItem(STORAGE_KEY_PLATFORM_MAP, JSON.stringify(conversationPlatforms));
     }
+
+    if (unreadCounts) {
+      writeUnread(unreadCounts);
+    }
+
+    if (platformUnreads) {
+      localStorage.setItem(STORAGE_KEY_PLATFORM_UNREAD, JSON.stringify(platformUnreads));
+      window.dispatchEvent(new CustomEvent('agent-chat-box:platform-unread-changed', { detail: platformUnreads }));
+    }
+
+    updateBadge(readUnread());
   } catch (err) {
     console.error(' Failed to sync from server:', err);
     updateBadge(readUnread());
@@ -171,8 +185,8 @@ const syncFromServer = async () => {
 
 const handleNewMessage = (data: any) => {
   try {
-    const { messageId, conversationId, datetime, content } = data;
-    
+    const { messageId, conversationId, platformId, datetime, content } = data;
+
     if (!messageId) {
       console.warn(' Message without ID, skipping');
       return;
@@ -195,29 +209,47 @@ const handleNewMessage = (data: any) => {
 
     if (isViewing) {
       console.log(' User is viewing conversation, not incrementing unread');
-      
+
       // Update last message time only
       const lastTimes = readLastMessageTimes();
       lastTimes[conversationId] = datetime;
       writeLastMessageTimes(lastTimes);
-      
+
       return;
     }
 
     const counts = readUnread();
     counts[conversationId] = (counts[conversationId] || 0) + 1;
-    
+
     console.log(' Incremented unread for conversation', conversationId, '→', counts[conversationId]);
-    
+
     writeUnread(counts);
     updateBadge(counts);
+
+    // Update platform counts real-time if we have mapping or info
+    let pId = platformId;
+    if (!pId) {
+      try {
+        const map = JSON.parse(localStorage.getItem(STORAGE_KEY_PLATFORM_MAP) || '{}');
+        pId = map[conversationId];
+      } catch { }
+    }
+
+    if (pId) {
+      try {
+        const pUnreads = JSON.parse(localStorage.getItem(STORAGE_KEY_PLATFORM_UNREAD) || '{}');
+        pUnreads[pId] = (pUnreads[pId] || 0) + 1;
+        localStorage.setItem(STORAGE_KEY_PLATFORM_UNREAD, JSON.stringify(pUnreads));
+        window.dispatchEvent(new CustomEvent('agent-chat-box:platform-unread-changed', { detail: pUnreads }));
+      } catch { }
+    }
 
     // Update last message time
     const lastTimes = readLastMessageTimes();
     lastTimes[conversationId] = datetime;
     writeLastMessageTimes(lastTimes);
 
-    if (Math.random() < 0.1) { 
+    if (Math.random() < 0.1) {
       cleanupProcessed();
     }
 
@@ -233,14 +265,42 @@ const setupStorageListener = () => {
         const newCounts = JSON.parse(e.newValue);
         console.log(' Cross-tab unread update:', newCounts);
         updateBadge(newCounts);
-      } catch {}
+      } catch { }
     }
   });
 
   window.addEventListener('agent-chat-box:unread-changed', (e: any) => {
     const counts = e.detail ?? {};
-    console.log(' Internal unread update:', counts);
+    console.log(' Internal unread update, recalculating platform totals...');
     updateBadge(counts);
+
+    try {
+      // If total counts are zero, platform totals MUST be zero. Reset immediately.
+      if (!counts || Object.keys(counts).length === 0) {
+        console.log(' Sync: Clearing platform totals (no unreads)');
+        localStorage.setItem(STORAGE_KEY_PLATFORM_UNREAD, JSON.stringify({}));
+        window.dispatchEvent(new CustomEvent('agent-chat-box:platform-unread-changed', { detail: {} }));
+        return;
+      }
+
+      const mapStr = localStorage.getItem(STORAGE_KEY_PLATFORM_MAP) || '{}';
+      const map = JSON.parse(mapStr);
+
+      const pUnreads: Record<number, number> = {};
+
+      for (const [convId, count] of Object.entries(counts)) {
+        const pId = map[convId] || map[Number(convId)];
+        if (pId) {
+          pUnreads[pId] = (pUnreads[pId] || 0) + Number(count);
+        }
+      }
+
+      console.log(' Sync: Calculated Result:', pUnreads);
+      localStorage.setItem(STORAGE_KEY_PLATFORM_UNREAD, JSON.stringify(pUnreads));
+      window.dispatchEvent(new CustomEvent('agent-chat-box:platform-unread-changed', { detail: pUnreads }));
+    } catch (err) {
+      console.error(' Failed to recalculate platform unreads:', err);
+    }
   });
 };
 
@@ -262,7 +322,7 @@ export const initGlobalNotifications = () => {
 
   // Create WebSocket
   const baseUrl = window.location.origin;
-  
+
   globalSocket = io(baseUrl, {
     path: '/socket.io',
     transports: ['websocket', 'polling'],
@@ -298,6 +358,20 @@ export const getGlobalSocket = (): Socket | null => {
     console.warn(' Global notifications not initialized yet');
   }
   return globalSocket;
+};
+
+export const setPlatformMapping = (mapping: Record<string | number, number>) => {
+  if (!mapping) return;
+  console.log(' Sync: Manual platform mapping push:', mapping);
+  localStorage.setItem(STORAGE_KEY_PLATFORM_MAP, JSON.stringify(mapping));
+
+  // Recalculate immediately with new mapping
+  recalculatePlatformTotals();
+};
+
+export const recalculatePlatformTotals = () => {
+  const counts = readUnread();
+  window.dispatchEvent(new CustomEvent('agent-chat-box:unread-changed', { detail: counts }));
 };
 
 export const updateGlobalBadge = () => {

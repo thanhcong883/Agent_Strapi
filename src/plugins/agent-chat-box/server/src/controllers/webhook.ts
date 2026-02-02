@@ -188,6 +188,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           strapi.eventHub.emit('message:new', {
             messageId: message.id,
             conversationId: conversation.id,
+            platformId: platform.id,
             customerId: customer.id,
             senderType: final_sender_type,
             content,

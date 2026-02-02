@@ -63,18 +63,10 @@ export default ({ strapi }) => ({
             const convType = conversation.type || 'private';
             const groupId = convType === 'private' ? '' : (conversation.platform_conv_id || '');
 
-            const platformName = (conversation.platform?.name || '').toString().toLowerCase();
-            let platformIdForWebhook = '';
+            const platformIdForWebhook = String(conversation.platform?.id ?? '');
 
-            if (platformName.includes('telegram')) {
-                platformIdForWebhook = '8';
-            } else if (platformName.includes('zalo')) {
-                platformIdForWebhook = '7';
-            } else {
-                platformIdForWebhook = String(conversation.platform?.id ?? '');
-                strapi.log.warn(
-                    `Unknown platform "${conversation.platform?.name}". Using fallback platform_id=${platformIdForWebhook}`
-                );
+            if (!platformIdForWebhook) {
+                strapi.log.warn(`Conversation ${conversationId} has no associated platform. Outbound ID will be empty.`);
             }
 
             const messageIdForWebhook = String(message.id);
@@ -114,6 +106,7 @@ export default ({ strapi }) => ({
         strapi.eventHub.emit('message:new', {
             messageId: message.id,
             conversationId: Number(conversationId),
+            platformId: conversation.platform?.id,
             customerId: null,
             senderId: accountId,
             senderType: 'bot',

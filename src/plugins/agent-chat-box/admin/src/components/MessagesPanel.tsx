@@ -59,7 +59,7 @@ interface Props {
 
 const MessagesPanel: React.FC<Props> = ({ conversation }) => {
   const { markAsRead, setCurrentConversation } = useNotifications();
-  const { get } = useFetchClient();
+  const { get, post } = useFetchClient();
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -144,6 +144,11 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
 
         shouldScrollToBottomRef.current = true;
         return updated;
+      });
+
+      // Mark as read on server since we are viewing it
+      post(`/agent-chat-box/conversations/${conversation.id}/mark-read`, {}).catch((err: any) => {
+        console.error('Failed to mark incoming message as read on server:', err);
       });
     };
 

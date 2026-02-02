@@ -10,7 +10,7 @@ import { PLUGIN_ID } from '../pluginId';
 import { useNotifications } from '../contexts/NotificationContext';
 import AgentControl from '../components/AgentControl';
 import { Divider } from '@strapi/design-system';
-import { getGlobalSocket } from '../utils/globalNotifications';
+import { getGlobalSocket, setPlatformMapping } from '../utils/globalNotifications';
 
 interface Platform { id: number; name: string; }
 interface Conversation { id: number; title?: string | null; }
@@ -22,13 +22,46 @@ const HomePageContent = () => {
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [loadingPlatforms, setLoadingPlatforms] = useState(true);
   const [loadingConversations, setLoadingConversations] = useState(false);
+  const [platformUnreads, setPlatformUnreads] = useState<Record<number, number>>(() => {
+    try {
+      const saved = localStorage.getItem('agent-chat-box:platform-unread-counts');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
 
   const { get } = useFetchClient();
   const { setCurrentConversation } = useNotifications();
 
   useEffect(() => {
     loadPlatforms();
+    syncUnreadCounts();
   }, []);
+
+  const syncUnreadCounts = async () => {
+    try {
+      console.log(' HomePage: Syncing unread counts starting...');
+      const res = await get(`/${PLUGIN_ID}/unread-counts`);
+      console.log(' HomePage: Syncing unread counts response raw:', res);
+
+      const { conversationPlatforms, platformUnreads } = res?.data || {};
+
+      console.log(' HomePage: Extracted Data:', { conversationPlatforms, platformUnreads });
+
+      if (conversationPlatforms && Object.keys(conversationPlatforms).length > 0) {
+        setPlatformMapping(conversationPlatforms);
+      } else {
+        console.warn(' HomePage: Received empty conversationPlatforms mapping from server');
+      }
+
+      if (platformUnreads) {
+        setPlatformUnreads(platformUnreads);
+      }
+    } catch (err) {
+      console.error(' HomePage: Failed to sync unread counts', err);
+    }
+  };
 
   useEffect(() => {
     if (selectedPlatform) {
@@ -54,6 +87,15 @@ const HomePageContent = () => {
       socket.off('message:new', handleNewMessageGlobal);
     };
   }, [selectedPlatform?.id]);
+
+  useEffect(() => {
+    const handlePlatformUnread = (e: any) => {
+      console.log(' HomePage: Received platform unread update:', e.detail);
+      setPlatformUnreads(e.detail || {});
+    };
+    window.addEventListener('agent-chat-box:platform-unread-changed', handlePlatformUnread);
+    return () => window.removeEventListener('agent-chat-box:platform-unread-changed', handlePlatformUnread);
+  }, []);
 
   useEffect(() => {
     if (selectedConversation) {
@@ -147,6 +189,7 @@ const HomePageContent = () => {
                   selectedPlatform={selectedPlatform}
                   onSelect={setSelectedPlatform}
                   loading={loadingPlatforms}
+                  platformUnreads={platformUnreads}
                 />
               </Box>
 

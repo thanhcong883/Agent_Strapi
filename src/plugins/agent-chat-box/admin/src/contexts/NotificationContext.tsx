@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { useFetchClient } from '@strapi/strapi/admin';
 import { getGlobalSocket } from '../utils/globalNotifications';
 
 interface UnreadCount {
@@ -27,6 +28,7 @@ const STORAGE_KEY_UNREAD = 'agent-chat-box:unread-counts';
 const STORAGE_KEY_LAST_MSG = 'agent-chat-box:last-message-times';
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { post } = useFetchClient();
   const [unreadCounts, setUnreadCounts] = useState<UnreadCount>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_UNREAD);
@@ -83,9 +85,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_UNREAD, JSON.stringify(unreadCounts));
-    
+
     window.dispatchEvent(new CustomEvent('agent-chat-box:unread-changed', { detail: unreadCounts }));
-    
+
     console.log(' Context: Unread counts updated:', unreadCounts);
   }, [unreadCounts]);
 
@@ -100,12 +102,12 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           const newCounts = JSON.parse(e.newValue);
           console.log(' Context: Storage update:', newCounts);
           setUnreadCounts(newCounts);
-        } catch {}
+        } catch { }
       }
       if (e.key === STORAGE_KEY_LAST_MSG && e.newValue) {
         try {
           setLastMessageTimes(JSON.parse(e.newValue));
-        } catch {}
+        } catch { }
       }
     };
 
@@ -117,7 +119,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('agent-chat-box:unread-changed', handleCustomEvent);
-    
+
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('agent-chat-box:unread-changed', handleCustomEvent);
@@ -156,38 +158,24 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     if (conversationId !== null) {
       try {
-        const jwt = localStorage.getItem('jwtToken') || localStorage.getItem('token') || '';
-        const res = await fetch(`/admin/api/agent-chat-box/conversations/${conversationId}/mark-read`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: jwt ? `Bearer ${jwt}` : '',
-          },
-          body: JSON.stringify({}),
-        });
+        const res = await post(`/agent-chat-box/conversations/${conversationId}/mark-read`, {});
 
-        if (res.ok) {
+        if (res.status === 200) {
           console.log('✅ Context: Marked conversation as read on server');
-          
+
           setUnreadCounts(prev => {
             const next = { ...prev };
             delete next[conversationId];
             return next;
           });
-
-          const payload = await res.json().catch(() => null);
-          const lastId = payload?.data?.last_read_message_id ?? null;
-          if (lastId) {
-            console.log('📝 Context: Last read message ID:', lastId);
-          }
         } else {
-          console.warn('⚠️ Context: mark-read failed:', await res.text());
+          console.warn('⚠️ Context: mark-read failed with status:', res.status);
         }
       } catch (e) {
         console.error('❌ Context: markRead error:', e);
       }
     }
-  }, []);
+  }, [post]);
 
   const updateLastMessageTime = useCallback((conversationId: number, datetime: string) => {
     setLastMessageTimes(prev => ({

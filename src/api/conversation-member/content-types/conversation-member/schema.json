@@ -30,6 +30,10 @@
         "admin",
         "customer"
       ]
+    },
+    "last_read_message_id": {
+      "type": "integer",
+      "default": 0
     }
   }
 }

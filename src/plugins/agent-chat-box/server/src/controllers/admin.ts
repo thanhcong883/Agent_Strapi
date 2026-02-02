@@ -149,26 +149,47 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const conversations = await strapi.db.query('api::conversation.conversation').findMany({
         select: ['id', 'last_read_message_id'],
+        populate: {
+          platform: { select: ['id'] }
+        },
       });
 
-      const result: Record<number, number> = {};
+      const conversationUnreads: Record<number, number> = {};
+      const platformUnreads: Record<number, number> = {};
+      const conversationPlatforms: Record<number, number> = {};
 
       for (const conv of conversations) {
         const convId = conv.id;
-        const lastRead = conv.last_read_message_id ?? 0;
+        const platformId = conv.platform?.id;
+        const lastReadId = conv.last_read_message_id || 0;
 
-        const where: any = {
-          conversation: convId,
-          id: { $gt: Number(lastRead) },
-          sender_type: { $ne: 'bot' },
-        };
+        if (platformId) {
+          conversationPlatforms[convId] = platformId;
+        }
 
-        const count = await strapi.db.query('api::message.message').count({ where });
+        // Count unread messages (from customer)
+        const unreadCount = await strapi.db.query('api::message.message').count({
+          where: {
+            conversation: convId,
+            id: { $gt: lastReadId },
+            sender_type: 'customer',
+          },
+        });
 
-        result[convId] = Number(count || 0);
+        conversationUnreads[convId] = unreadCount;
+
+        if (platformId && unreadCount > 0) {
+          platformUnreads[platformId] = (platformUnreads[platformId] || 0) + unreadCount;
+        }
       }
 
-      return ctx.send({ data: result });
+      strapi.log.info(`[UnreadCounts] Calculated unreads for ${conversations.length} conversations`);
+
+      return ctx.send({
+        unreadCounts: conversationUnreads,
+        platformUnreads,
+        conversationPlatforms,
+      });
     } catch (err) {
       strapi.log.error('Error fetching unread counts:', err);
       return ctx.internalServerError('Failed to fetch unread counts');
@@ -184,26 +205,26 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
       const convId = Number(ctx.params.conversationId);
       if (Number.isNaN(convId)) return ctx.badRequest('Invalid conversation id');
 
-      let { last_read_message_id } = ctx.request.body ?? {};
-
-      if (!last_read_message_id) {
-        const latest = await strapi.db.query('api::message.message').findMany({
-          where: { conversation: convId },
-          orderBy: { id: 'desc' },
-          limit: 1,
-          select: ['id'],
-        });
-        last_read_message_id = latest && latest.length ? latest[0].id : null;
-      }
-
-      await strapi.db.query('api::conversation.conversation').update({
-        where: { id: convId },
-        data: {
-          last_read_message_id: last_read_message_id ?? null,
-        },
+      // Find the latest message ID in this conversation
+      const lastMessage = await strapi.db.query('api::message.message').findOne({
+        where: { conversation: convId },
+        orderBy: { id: 'desc' },
+        select: ['id'],
       });
 
-      return ctx.send({ data: { ok: true, last_read_message_id: last_read_message_id ?? null } });
+      if (lastMessage) {
+        await strapi.db.query('api::conversation.conversation').update({
+          where: { id: convId },
+          data: { last_read_message_id: lastMessage.id },
+        });
+
+        strapi.log.info(`[MarkRead] Conversation ${convId} marked read up to message ${lastMessage.id}`);
+
+        // Emit update to other admin clients
+        strapi.plugin('agent-chat-box').service('websocket').emitConversationUpdate(convId);
+      }
+
+      return ctx.send({ data: { ok: true } });
     } catch (err) {
       strapi.log.error('Error in markConversationRead:', err);
       return ctx.internalServerError('Failed to mark conversation read');
