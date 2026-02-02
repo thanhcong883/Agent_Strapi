@@ -1,0 +1,9 @@
+{
+  "name": "API",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "postStartCommand": "bash /init.sh"
+}
+
