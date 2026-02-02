@@ -1,0 +1,13 @@
+{
+    "name": "docs-portal",
+    "version": "1.0.0",
+    "description": "A plugin to host documents on a public page",
+    "strapi": {
+        "kind": "plugin",
+        "name": "docs-portal",
+        "displayName": "Docs Portal",
+        "description": "Host static documents"
+    },
+    "dependencies": {},
+    "license": "MIT"
+}
