@@ -1,9 +1,14 @@
-"use strict";
+import fs from "fs";
+import path from "path";
 
-const fs = require("fs");
-const path = require("path");
+// Note: In Strapi, middleware functions are often factories or direct Koa middleware.
+// The original code was `module.exports = async (ctx, next) => { ... }` which is a direct Koa middleware.
+// We assume `strapi` global is available or we should try to import it. 
+// For now, declaring it as var to satisfy TS if it's global, 
+// OR we rely on `strapi` being globally defined in the runtime.
+declare var strapi: any;
 
-module.exports = async (ctx, next) => {
+export default async (ctx: any, next: () => Promise<any>) => {
     if (ctx.path === "/") {
         strapi.log.info("Docs Portal: Intercepting root request");
         const filePath = path.join(process.cwd(), "src/plugins/docs-portal/public/index.html");

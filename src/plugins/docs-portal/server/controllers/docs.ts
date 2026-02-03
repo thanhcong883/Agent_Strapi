@@ -1,10 +1,13 @@
-"use strict";
+import fs from "fs";
+import path from "path";
+import { Core } from "@strapi/strapi";
 
-const fs = require("fs");
-const path = require("path");
+/**
+ *  docs controller
+ */
 
-module.exports = ({ strapi }) => ({
-    async index(ctx) {
+export default ({ strapi }: { strapi: Core.Strapi }) => ({
+    async index(ctx: any) {
         const filePath = path.join(process.cwd(), "src/plugins/docs-portal/public/index.html");
         try {
             const data = fs.readFileSync(filePath, "utf8");
@@ -15,7 +18,7 @@ module.exports = ({ strapi }) => ({
         }
     },
 
-    async styles(ctx) {
+    async styles(ctx: any) {
         const filePath = path.join(process.cwd(), "src/plugins/docs-portal/public/styles.css");
         try {
             const data = fs.readFileSync(filePath, "utf8");
