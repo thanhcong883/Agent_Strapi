@@ -8,6 +8,6 @@ module.exports = [
   'strapi::body',
   'strapi::session',
   'strapi::favicon',
-  'global::landing-docs',
+  'plugin::docs-portal.serve-docs',
   'strapi::public',
 ];
