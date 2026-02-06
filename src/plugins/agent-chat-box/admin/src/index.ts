@@ -1,6 +1,6 @@
 import { PLUGIN_ID } from './pluginId';
 import { Initializer } from './components/Initializer';
-import { Message } from '@strapi/icons';
+import { Message, ChartPie } from '@strapi/icons';
 import { initGlobalNotifications } from './utils/globalNotifications';
 
 export default {
@@ -24,6 +24,34 @@ export default {
       isReady: false,
       name: PLUGIN_ID,
     });
+
+    /*
+    // Add Dashboard Widget (Strapi 5.13+ API)
+    console.log('🚀 agent-chat-box: Registering dashboard widget via app.widgets.register...');
+
+    if (app.widgets && app.widgets.register) {
+      try {
+        app.widgets.register({
+          id: `${PLUGIN_ID}-statistics`,
+          pluginId: PLUGIN_ID,
+          icon: ChartPie,
+          title: {
+            id: `${PLUGIN_ID}.widget.title`,
+            defaultMessage: 'Thống kê Chat Box',
+          },
+          component: async () => {
+            const component = await import('./components/StatisticsDashboard');
+            return component.default;
+          },
+        });
+        console.log(' agent-chat-box: Dashboard widget registered successfully!');
+      } catch (err) {
+        console.error(' agent-chat-box: Error during widgets.register:', err);
+      }
+    } else {
+      console.warn(' agent-chat-box: app.widgets.register not found.');
+    }
+    */
 
     console.log('🚀 Initializing global notifications for', PLUGIN_ID);
     initGlobalNotifications();

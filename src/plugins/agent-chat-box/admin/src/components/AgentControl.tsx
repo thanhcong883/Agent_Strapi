@@ -400,7 +400,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
           <Button
             onClick={handleToggleAgent}
             variant={localIsActive ? 'danger-light' : 'success-light'}
-            size="S"
+            size="M"
             disabled={toggleLoading || !conversation || conversation?.group_admin}
             title={conversation?.group_admin ? 'Cannot enable agent for Group Admin conversations' : ''}
           >
@@ -410,7 +410,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
           <Button
             onClick={openSettings}
             variant="tertiary"
-            size="S"
+            size="M"
             disabled={!conversation}
             aria-label="Configuration"
           >

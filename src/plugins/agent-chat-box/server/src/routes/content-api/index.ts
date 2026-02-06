@@ -44,6 +44,18 @@ export default () => ({
         policies: [],
       },
     },
+    {
+      method: 'GET',
+      path: '/statistics',
+      handler: 'statistics.getStats',
+      config: { policies: [] },
+    },
+    {
+      method: 'GET',
+      path: '/statistics/daily-volume',
+      handler: 'statistics.getDailyVolume',
+      config: { policies: [] },
+    },
 
 
   ],

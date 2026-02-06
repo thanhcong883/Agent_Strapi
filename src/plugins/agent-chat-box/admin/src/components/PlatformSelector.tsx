@@ -29,11 +29,9 @@ const PlatformSelector: React.FC<Props> = ({ platforms, selectedPlatform, onSele
   }
 
   return (
-    <Box marginBottom={4}>
-      <Typography variant="sigma" marginBottom={2}>
-        Select Platform:
-      </Typography>
+    <Box>
       <Flex gap={3}>
+
         {platforms.map((p) => {
           const uCount = platformUnreads[p.id] || platformUnreads[String(p.id)] || 0;
           return (

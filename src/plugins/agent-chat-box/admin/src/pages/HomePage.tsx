@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Page, Layouts } from '@strapi/strapi/admin';
-import { Box, Flex, Typography } from '@strapi/design-system';
+import { Box, Flex, Typography, Button } from '@strapi/design-system';
+import { Message, ChartPie } from '@strapi/icons';
 import { useFetchClient } from '@strapi/strapi/admin';
 import PlatformSelector from '../components/PlatformSelector';
 import ConversationsList from '../components/ConversationsList';
@@ -9,6 +10,7 @@ import MessageInput from '../components/MessageInput';
 import { PLUGIN_ID } from '../pluginId';
 import { useNotifications } from '../contexts/NotificationContext';
 import AgentControl from '../components/AgentControl';
+import StatisticsDashboard from '../components/StatisticsDashboard';
 import { Divider } from '@strapi/design-system';
 import { getGlobalSocket, setPlatformMapping } from '../utils/globalNotifications';
 
@@ -16,7 +18,9 @@ interface Platform { id: number; name: string; }
 interface Conversation { id: number; title?: string | null; }
 
 const HomePageContent = () => {
+  const [view, setView] = useState<'chat' | 'stats'>('chat');
   const [platforms, setPlatforms] = useState<Platform[]>([]);
+  // ... existing states ...
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
@@ -41,20 +45,11 @@ const HomePageContent = () => {
 
   const syncUnreadCounts = async () => {
     try {
-      console.log(' HomePage: Syncing unread counts starting...');
       const res = await get(`/${PLUGIN_ID}/unread-counts`);
-      console.log(' HomePage: Syncing unread counts response raw:', res);
-
       const { conversationPlatforms, platformUnreads } = res?.data || {};
-
-      console.log(' HomePage: Extracted Data:', { conversationPlatforms, platformUnreads });
-
       if (conversationPlatforms && Object.keys(conversationPlatforms).length > 0) {
         setPlatformMapping(conversationPlatforms);
-      } else {
-        console.warn(' HomePage: Received empty conversationPlatforms mapping from server');
       }
-
       if (platformUnreads) {
         setPlatformUnreads(platformUnreads);
       }
@@ -64,33 +59,30 @@ const HomePageContent = () => {
   };
 
   useEffect(() => {
-    if (selectedPlatform) {
+    if (selectedPlatform && view === 'chat') {
       loadConversations(selectedPlatform.id);
     }
-  }, [selectedPlatform]);
+  }, [selectedPlatform, view]);
 
   // Real-time conversation updates via WebSocket
   useEffect(() => {
-    if (!selectedPlatform) return;
+    if (!selectedPlatform || view !== 'chat') return;
 
     const socket = getGlobalSocket();
     if (!socket) return;
 
     const handleNewMessageGlobal = () => {
-      console.log('📡 HomePage: New message detected, refreshing conversation list');
       loadConversations(selectedPlatform.id, true);
     };
 
     socket.on('message:new', handleNewMessageGlobal);
-
     return () => {
       socket.off('message:new', handleNewMessageGlobal);
     };
-  }, [selectedPlatform?.id]);
+  }, [selectedPlatform?.id, view]);
 
   useEffect(() => {
     const handlePlatformUnread = (e: any) => {
-      console.log(' HomePage: Received platform unread update:', e.detail);
       setPlatformUnreads(e.detail || {});
     };
     window.addEventListener('agent-chat-box:platform-unread-changed', handlePlatformUnread);
@@ -98,17 +90,15 @@ const HomePageContent = () => {
   }, []);
 
   useEffect(() => {
-    if (selectedConversation) {
-      console.log(' User opened conversation:', selectedConversation.id);
+    if (selectedConversation && view === 'chat') {
       setCurrentConversation(selectedConversation.id);
     } else {
       setCurrentConversation(null);
     }
-
     return () => {
       setCurrentConversation(null);
     };
-  }, [selectedConversation, setCurrentConversation]);
+  }, [selectedConversation, setCurrentConversation, view]);
 
   const loadPlatforms = async () => {
     setLoadingPlatforms(true);
@@ -173,121 +163,161 @@ const HomePageContent = () => {
             overflow: 'hidden',
           }}
         >
+          {/* Top Header Section */}
           <Box
             background="neutral0"
             shadow="tableShadow"
             style={{
               flexShrink: 0,
-              zIndex: 2,
-              borderBottom: '1px solid #4a4a6a',
+              zIndex: 10,
+              borderBottom: '1px solid #dcdce4',
+              padding: '12px 24px',
             }}
           >
-            <Box padding={3}>
-              <Box marginBottom={3}>
-                <PlatformSelector
-                  platforms={platforms}
-                  selectedPlatform={selectedPlatform}
-                  onSelect={setSelectedPlatform}
-                  loading={loadingPlatforms}
-                  platformUnreads={platformUnreads}
-                />
-              </Box>
+            <Flex justifyContent="space-between" alignItems="center">
+              <Flex gap={4} alignItems="center">
+                {/* Platform Selector and Stats Toggle */}
+                <Flex gap={2} alignItems="center">
+                  <PlatformSelector
+                    platforms={platforms}
+                    selectedPlatform={selectedPlatform}
+                    onSelect={(p) => {
+                      setSelectedPlatform(p);
+                      setView('chat'); // Automatically switch to chat when platform selected
+                    }}
+                    loading={loadingPlatforms}
+                    platformUnreads={platformUnreads}
+                  />
 
-              <Divider />
+                  {/* Vertical Separator */}
+                  <Box
+                    style={{
+                      width: '1px',
+                      height: '24px',
+                      background: '#dcdce4',
+                      margin: '0 12px',
+                      opacity: 0.5
+                    }}
+                  />
 
-              <Box marginTop={3}>
-                <AgentControl
-                  conversation={selectedConversation}
-                  onUpdate={handleAgentUpdate}
-                />
-              </Box>
-            </Box>
+                  {/* Switch to Stats Button */}
+                  <Button
+                    variant={view === 'stats' ? 'default' : 'tertiary'}
+                    startIcon={<ChartPie />}
+                    onClick={() => setView(view === 'stats' ? 'chat' : 'stats')}
+                    size="S"
+                  >
+                    {view === 'stats' ? 'Back to Chat' : 'Analytics'}
+                  </Button>
+                </Flex>
+              </Flex>
+
+              {/* Agent Control (Only visible in chat mode or maybe always?) */}
+              {view === 'chat' && (
+                <Box style={{ maxWidth: '400px' }}>
+                  <AgentControl
+                    conversation={selectedConversation}
+                    onUpdate={handleAgentUpdate}
+                  />
+                </Box>
+              )}
+            </Flex>
           </Box>
 
-          <Flex
-            alignItems="stretch"
-            style={{
-              flex: 1,
-              overflow: 'hidden',
-              height: '100%',
-            }}
-          >
-            {/* Conversations List */}
-            <Box
-              style={{
-                width: '360px',
-                borderRight: '1px solid #dcdce4',
-                background: '#ffffff',
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%',
-              }}
-            >
-              <ConversationsList
-                conversations={conversations}
-                loading={loadingConversations}
-                selectedConversation={selectedConversation}
-                onSelectConversation={setSelectedConversation}
-              />
-            </Box>
-
-            {/* Main Chat Area */}
-            <Box
-              style={{
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                background: '#f6f6f9',
-                height: '100%',
-                overflow: 'hidden',
-              }}
-            >
-              {selectedConversation ? (
-                <>
-                  {/* Messages Panel */}
-                  <Box
-                    style={{
-                      flex: 1,
-                      overflowY: 'auto',
-                      position: 'relative',
-                    }}
-                  >
-                    <MessagesPanel
-                      conversation={selectedConversation}
-                    />
-                  </Box>
-
-                  {/* Message Input */}
-                  <Box
-                    padding={3}
-                    background="neutral0"
-                    style={{
-                      borderTop: '1px solid #4a4a6a',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <MessageInput
-                      conversationId={selectedConversation.id}
-                      onMessageSent={handleMessageSent}
-                    />
-                  </Box>
-                </>
-              ) : (
-                <Flex
-                  justifyContent="center"
-                  alignItems="center"
-                  direction="column"
-                  style={{ height: '100%' }}
+          {/* Main Content Area */}
+          <Box style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+            {view === 'chat' ? (
+              <Flex
+                alignItems="stretch"
+                style={{
+                  height: '100%',
+                  overflow: 'hidden',
+                }}
+              >
+                {/* Conversations List */}
+                <Box
+                  style={{
+                    width: '360px',
+                    borderRight: '1px solid #dcdce4',
+                    background: '#ffffff',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    height: '100%',
+                  }}
                 >
-                  <Box style={{ textAlign: 'center' }}>
-                    <Typography variant="omega" textColor="neutral600">
-                      Choose a conversation from the list to start chatting
-                    </Typography>
-                  </Box>
-                </Flex>
-              )}
-            </Box>
-          </Flex>
+                  <ConversationsList
+                    conversations={conversations}
+                    loading={loadingConversations}
+                    selectedConversation={selectedConversation}
+                    onSelectConversation={setSelectedConversation}
+                  />
+                </Box>
+
+                {/* Main Chat Area */}
+                <Box
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    background: '#f6f6f9',
+                    height: '100%',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {selectedConversation ? (
+                    <>
+                      {/* Messages Panel */}
+                      <Box
+                        style={{
+                          flex: 1,
+                          overflowY: 'auto',
+                          position: 'relative',
+                        }}
+                      >
+                        <MessagesPanel
+                          conversation={selectedConversation}
+                        />
+                      </Box>
+
+                      {/* Message Input */}
+                      <Box
+                        padding={3}
+                        background="neutral0"
+                        style={{
+                          borderTop: '1px solid #dcdce4',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <MessageInput
+                          conversationId={selectedConversation.id}
+                          onMessageSent={handleMessageSent}
+                        />
+                      </Box>
+                    </>
+                  ) : (
+                    <Flex
+                      justifyContent="center"
+                      alignItems="center"
+                      direction="column"
+                      style={{ height: '100%' }}
+                    >
+                      <Box style={{ textAlign: 'center' }}>
+                        <Message width="64px" height="64px" color="#dcdce4" />
+                        <Typography variant="omega" textColor="neutral600" display="block" marginTop={4}>
+                          Choose a conversation from the list to start chatting
+                        </Typography>
+                      </Box>
+                    </Flex>
+                  )}
+                </Box>
+              </Flex>
+            ) : (
+              <Box style={{ height: '100%', overflowY: 'auto', background: '#f6f6f9' }}>
+                {/* Statistics View */}
+                <StatisticsDashboard />
+              </Box>
+            )}
+          </Box>
         </Box>
       </Page.Main>
     </Layouts.Root>
