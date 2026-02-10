@@ -126,29 +126,61 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     },
 
     async getDailyVolume(params: { platformId?: number; startDate?: string; endDate?: string; days?: number }) {
-        const { platformId, startDate, endDate, days = 7 } = params;
+        const { platformId, startDate, endDate, days = 30 } = params;
 
         const messageWhere: any = {};
         if (platformId) {
             messageWhere.conversation = { platform: platformId };
         }
 
+        // Determine the date range
+        let rangeStart: Date;
+        let rangeEnd: Date;
+
         if (startDate || endDate) {
             messageWhere.datetime = {};
-            if (startDate) messageWhere.datetime.$gte = startDate;
-            if (endDate) messageWhere.datetime.$lte = endDate;
+            if (startDate) {
+                messageWhere.datetime.$gte = startDate;
+                rangeStart = new Date(startDate);
+            } else {
+                // If only endDate provided, go back 'days' from endDate
+                rangeEnd = new Date(endDate);
+                rangeStart = new Date(rangeEnd);
+                rangeStart.setDate(rangeStart.getDate() - days);
+                messageWhere.datetime.$gte = rangeStart.toISOString();
+            }
+
+            if (endDate) {
+                messageWhere.datetime.$lte = endDate;
+                rangeEnd = new Date(endDate);
+            } else {
+                // If only startDate provided, use current date as end
+                rangeEnd = new Date();
+                messageWhere.datetime.$lte = rangeEnd.toISOString();
+            }
         } else {
-            const start = new Date();
-            start.setDate(start.getDate() - days);
-            start.setHours(0, 0, 0, 0);
-            messageWhere.datetime = { $gte: start.toISOString() };
+            // No dates provided, use 'days' parameter
+            rangeEnd = new Date();
+            rangeStart = new Date();
+            rangeStart.setDate(rangeStart.getDate() - days);
+            rangeStart.setHours(0, 0, 0, 0);
+            rangeEnd.setHours(23, 59, 59, 999);
+            messageWhere.datetime = {
+                $gte: rangeStart.toISOString(),
+                $lte: rangeEnd.toISOString()
+            };
         }
+
+        // Normalize to start of day
+        rangeStart.setHours(0, 0, 0, 0);
+        rangeEnd.setHours(0, 0, 0, 0);
 
         const messages = await strapi.db.query('api::message.message').findMany({
             where: messageWhere,
             select: ['datetime']
         });
 
+        // Count messages by date
         const volumeMap: Record<string, number> = {};
         messages.forEach((m: any) => {
             if (m.datetime) {
@@ -157,11 +189,18 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
             }
         });
 
-        // Fill in missing dates if needed? User might prefer just the existing ones.
-        // For now, let's keep it consistent with what they saw.
-        const volume = Object.entries(volumeMap)
-            .map(([date, count]) => ({ date, count }))
-            .sort((a, b) => a.date.localeCompare(b.date));
+        // Generate all dates in the range and fill with 0 if no data
+        const volume: Array<{ date: string; count: number }> = [];
+        const currentDate = new Date(rangeStart);
+
+        while (currentDate <= rangeEnd) {
+            const dateStr = currentDate.toISOString().split('T')[0];
+            volume.push({
+                date: dateStr,
+                count: volumeMap[dateStr] || 0
+            });
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
 
         return volume;
     }

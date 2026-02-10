@@ -16,8 +16,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
                 const diffTime = Math.abs(end.getTime() - start.getTime());
                 const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                if (diffDays > 32) { // 32 to allow a full month buffer
-                    return ctx.badRequest('Khoảng thời gian không được vượt quá 31 ngày (1 tháng).');
+                if (diffDays > 92) { // Allow up to 3 months
+                    return ctx.badRequest('Khoảng thời gian không được vượt quá 3 tháng (90 ngày).');
                 }
             } else if (!start && !end) {
                 // Default to last 30 days if no range provided

@@ -220,6 +220,8 @@ const SettingsModal: React.FC<{
 };
 
 const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
+  if (!conversation) return null;
+
   const { put } = useFetchClient();
   const { toggleNotification } = useNotification();
 
@@ -400,9 +402,10 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
           <Button
             onClick={handleToggleAgent}
             variant={localIsActive ? 'danger-light' : 'success-light'}
-            size="M"
+            size="S"
             disabled={toggleLoading || !conversation || conversation?.group_admin}
             title={conversation?.group_admin ? 'Cannot enable agent for Group Admin conversations' : ''}
+            style={{ minWidth: '80px' }}
           >
             {toggleLoading ? '...' : localIsActive ? 'Turn Off' : 'Turn On'}
           </Button>
@@ -410,7 +413,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
           <Button
             onClick={openSettings}
             variant="tertiary"
-            size="M"
+            size="S"
             disabled={!conversation}
             aria-label="Configuration"
           >
@@ -424,6 +427,7 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
             variant={conversation?.group_admin ? 'success' : 'secondary'}
             size="S"
             disabled={!conversation || togglingGroupAdmin}
+            style={{ minWidth: '145px' }}
           >
             {togglingGroupAdmin ? '...' : conversation?.group_admin ? 'Group Admin: ON' : 'Group Admin: OFF'}
           </Button>

@@ -11,7 +11,6 @@ import { PLUGIN_ID } from '../pluginId';
 import { useNotifications } from '../contexts/NotificationContext';
 import AgentControl from '../components/AgentControl';
 import StatisticsDashboard from '../components/StatisticsDashboard';
-import { Divider } from '@strapi/design-system';
 import { getGlobalSocket, setPlatformMapping } from '../utils/globalNotifications';
 
 interface Platform { id: number; name: string; }
@@ -20,7 +19,6 @@ interface Conversation { id: number; title?: string | null; }
 const HomePageContent = () => {
   const [view, setView] = useState<'chat' | 'stats'>('chat');
   const [platforms, setPlatforms] = useState<Platform[]>([]);
-  // ... existing states ...
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
@@ -37,7 +35,6 @@ const HomePageContent = () => {
 
   const { get } = useFetchClient();
   const { setCurrentConversation } = useNotifications();
-
   useEffect(() => {
     loadPlatforms();
     syncUnreadCounts();
@@ -212,9 +209,8 @@ const HomePageContent = () => {
                 </Flex>
               </Flex>
 
-              {/* Agent Control (Only visible in chat mode or maybe always?) */}
               {view === 'chat' && (
-                <Box style={{ maxWidth: '400px' }}>
+                <Box style={{ maxWidth: '450px' }}>
                   <AgentControl
                     conversation={selectedConversation}
                     onUpdate={handleAgentUpdate}
