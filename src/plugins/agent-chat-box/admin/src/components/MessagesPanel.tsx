@@ -116,7 +116,7 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
         return;
       }
 
-      console.log(' MessagesPanel: Received new message via socket', data.messageId);
+      console.log(' MessagesPanel: Received new message via socket', data.messageId, 'status:', data.messageStatus);
 
       setMessages((prev) => {
         // Avoid duplicates
@@ -131,7 +131,7 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
           sender_id: data.senderId || data.customerId,
           content: data.content,
           datetime: data.datetime,
-          message_status: 'sent',
+          message_status: data.messageStatus || 'sent',
           conversation: conversation as any,
         };
 
@@ -152,10 +152,30 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
       });
     };
 
+    const handleStatusUpdate = (data: any) => {
+      if (Number(data.conversationId) !== conversation.id) return;
+
+      console.log(' MessagesPanel: Received status update via socket', data.messageId, '->', data.messageStatus);
+
+      setMessages((prev) => {
+        const index = prev.findIndex((m) => m.id === data.messageId);
+        if (index === -1) return prev;
+
+        const updatedMessages = [...prev];
+        updatedMessages[index] = {
+          ...updatedMessages[index],
+          message_status: data.messageStatus
+        };
+        return updatedMessages;
+      });
+    };
+
     socket.on('message:new', handleNewSocketMessage);
+    socket.on('message:status_updated', handleStatusUpdate);
 
     return () => {
       socket.off('message:new', handleNewSocketMessage);
+      socket.off('message:status_updated', handleStatusUpdate);
     };
   }, [conversation?.id]);
 

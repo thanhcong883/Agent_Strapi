@@ -193,6 +193,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             senderType: final_sender_type,
             content,
             datetime: message.datetime,
+            messageStatus: 'sent',
           });
 
 
@@ -317,6 +318,17 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           where: { id: messageRecord.id },
           data: updateData,
         });
+
+        // Emit status update to clients
+        if (updateData.message_status) {
+          strapi.plugin('agent-chat-box')
+            .service('websocket')
+            .emitMessageStatusUpdate({
+              messageId: messageRecord.id,
+              conversationId: messageRecord.conversation,
+              messageStatus: updateData.message_status
+            });
+        }
 
         results.push({
           ok: true,
@@ -579,6 +591,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
               senderType: incomingSenderType,
               content,
               datetime: message.datetime,
+              messageStatus: incomingMessageStatus,
             });
           } catch (emitErr) {
             strapi.log.error('Error emitting message:new in createBotReply', emitErr);

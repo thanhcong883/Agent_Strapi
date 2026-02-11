@@ -11,6 +11,7 @@ const bootstrap = ({ strapi }: { strapi: Core.Strapi }) => {
     senderType: string;
     content: string;
     datetime: string;
+    messageStatus?: string;
   }): Promise<void> => {
     strapi.log.info(' Received message:new event, emitting via WebSocket');
     strapi.plugin('agent-chat-box').service('websocket').emitNewMessage(data);

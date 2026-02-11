@@ -112,6 +112,7 @@ export default ({ strapi }) => ({
             senderType: 'bot',
             content,
             datetime: message.datetime,
+            messageStatus: 'wait',
         });
 
         return message;

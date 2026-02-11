@@ -6,9 +6,6 @@ import {
     Grid,
     Card,
     CardBody,
-    SingleSelect,
-    SingleSelectOption,
-    DatePicker,
     Loader,
     Button,
     EmptyStateLayout,
@@ -64,7 +61,7 @@ const DashboardWrapper = styled(Box)`
 const Header = styled(Box)`
   background: ${THEME.white};
   border-bottom: 2px solid ${THEME.primary};
-  padding: 32px 40px;
+  padding: 20px 40px;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -217,6 +214,53 @@ const FilterCard = styled(StyledCard)`
   margin-bottom: 32px;
 `;
 
+const CustomInput = styled.input`
+  width: 100%;
+  height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid ${THEME.border};
+  background: ${THEME.white};
+  color: ${THEME.textPrimary};
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s;
+  cursor: pointer;
+
+  &:focus {
+    border-color: ${THEME.primary};
+    box-shadow: 0 0 0 2px rgba(184, 123, 45, 0.1);
+  }
+
+  &::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    filter: invert(48%) sepia(13%) saturate(3207%) hue-rotate(346deg) brightness(95%) contrast(80%); /* Custom color for icon */
+  }
+`;
+
+const CustomSelect = styled.select`
+  width: 150%;
+  height: 40px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid ${THEME.border};
+  background: ${THEME.white};
+  color: ${THEME.textPrimary};
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23B87B2D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+
+  &:focus {
+    border-color: ${THEME.primary};
+    box-shadow: 0 0 0 2px rgba(184, 123, 45, 0.1);
+  }
+`;
+
 const StatusBadge = styled.div<{ $variant: 'success' | 'warning' | 'info' }>`
   display: inline-flex;
   align-items: center;
@@ -246,6 +290,20 @@ const StatusBadge = styled.div<{ $variant: 'success' | 'warning' | 'info' }>`
             case 'info': return 'rgba(91, 141, 239, 0.3)';
         }
     }};
+`;
+
+const CustomEmptyStateWrapper = styled(Box)`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px;
+  background: ${THEME.white};
+  border: 1px dashed ${THEME.border};
+  border-radius: 16px;
+  width: 100%;
+  text-align: center;
+  animation: ${fadeIn} 0.8s ease-out;
 `;
 
 
@@ -282,6 +340,18 @@ interface DailyVolume {
     count: number;
 }
 
+interface ActivityTrend {
+    hour: number;
+    count: number;
+    label?: string;
+}
+
+interface PlatformDist {
+    id: number;
+    name: string;
+    count: number;
+}
+
 interface Stats {
     totalMessages: number;
     totalConversations: number;
@@ -289,6 +359,8 @@ interface Stats {
     totalCustomersActive: number;
     botMessages: number;
     adminPerformance: AdminPerf[];
+    platformDistribution: PlatformDist[];
+    activityTrend: ActivityTrend[];
 }
 
 /* ===== MAIN COMPONENT ===== */
@@ -353,14 +425,25 @@ const StatisticsDashboard = () => {
         fetchData();
     }, [selectedPlatform]);
 
-    const handleStartDateChange = (date: Date) => {
-        setStartDate(date);
-        if (endDate && date > endDate) setEndDate(date);
+    const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const date = e.target.value ? new Date(e.target.value) : undefined;
+        if (date) {
+            setStartDate(date);
+            if (endDate && date > endDate) setEndDate(date);
+        }
     };
 
-    const handleEndDateChange = (date: Date) => {
-        setEndDate(date);
-        if (startDate && date < startDate) setStartDate(date);
+    const handleEndDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const date = e.target.value ? new Date(e.target.value) : undefined;
+        if (date) {
+            setEndDate(date);
+            if (startDate && date < startDate) setStartDate(date);
+        }
+    };
+
+    const formatDateForInput = (date: Date | undefined) => {
+        if (!date) return '';
+        return date.toISOString().split('T')[0];
     };
 
     const botEfficiency = useMemo(() => {
@@ -387,7 +470,7 @@ const StatisticsDashboard = () => {
             <Header>
                 <Flex justifyContent="space-between" alignItems="center">
                     <Box>
-                        <Typography variant="alpha" fontWeight="bold" style={{ color: THEME.textPrimary, marginBottom: '8px' }}>
+                        <Typography variant="beta" fontWeight="bold" style={{ color: THEME.textPrimary }}>
                             Analytics Overview
                         </Typography>
                     </Box>
@@ -418,18 +501,17 @@ const StatisticsDashboard = () => {
                                         <Typography variant="pi" fontWeight="semiBold" style={{ color: THEME.textPrimary, marginBottom: '8px', display: 'block' }}>
                                             Platform
                                         </Typography>
-                                        <SingleSelect
-                                            placeholder="All Platforms"
+                                        <CustomSelect
                                             value={selectedPlatform || ''}
-                                            onChange={(v: any) => setSelectedPlatform(v)}
+                                            onChange={(e: any) => setSelectedPlatform(e.target.value)}
                                         >
-                                            <SingleSelectOption value="">All Platforms</SingleSelectOption>
+                                            <option value="">All Platforms</option>
                                             {platforms.map((p) => (
-                                                <SingleSelectOption key={p.id} value={p.id?.toString() || ""}>
+                                                <option key={p.id} value={p.id?.toString() || ""}>
                                                     {p.name}
-                                                </SingleSelectOption>
+                                                </option>
                                             ))}
-                                        </SingleSelect>
+                                        </CustomSelect>
                                     </Box>
                                 </Grid.Item>
                                 <Grid.Item col={3} s={6} xs={12}>
@@ -437,8 +519,9 @@ const StatisticsDashboard = () => {
                                         <Typography variant="pi" fontWeight="semiBold" style={{ color: THEME.textPrimary, marginBottom: '8px', display: 'block' }}>
                                             Start Date
                                         </Typography>
-                                        <DatePicker
-                                            selectedDate={startDate}
+                                        <CustomInput
+                                            type="date"
+                                            value={formatDateForInput(startDate)}
                                             onChange={handleStartDateChange}
                                         />
                                     </Box>
@@ -448,8 +531,9 @@ const StatisticsDashboard = () => {
                                         <Typography variant="pi" fontWeight="semiBold" style={{ color: THEME.textPrimary, marginBottom: '8px', display: 'block' }}>
                                             End Date
                                         </Typography>
-                                        <DatePicker
-                                            selectedDate={endDate}
+                                        <CustomInput
+                                            type="date"
+                                            value={formatDateForInput(endDate)}
                                             onChange={handleEndDateChange}
                                         />
                                     </Box>
@@ -623,7 +707,7 @@ const StatisticsDashboard = () => {
                                                     </Typography>
                                                 </Box>
                                                 <CircularProgress $percentage={botEfficiency} $color={THEME.primary}>
-                                                    <ProgressText style={{ paddingLeft: '6px' }}>{botEfficiency}%</ProgressText>
+                                                    <ProgressText style={{ paddingLeft: '3px' }}>{botEfficiency}%</ProgressText>
                                                 </CircularProgress>
                                             </Flex>
                                         </CardBody>
@@ -632,21 +716,13 @@ const StatisticsDashboard = () => {
                             </Grid.Root>
 
                             {/* Charts & System Sections */}
-                            <Grid.Root gap={5}>
+                            <Grid.Root gap={5} style={{ marginBottom: '24px' }}>
                                 {/* Daily Volume Chart */}
                                 <Grid.Item col={9} s={12}>
-                                    <StyledCard>
+                                    <StyledCard style={{ height: '100%' }}>
                                         <CardBody padding={6}>
                                             <Box style={{ marginBottom: '32px' }}>
-                                                <Typography
-                                                    variant="delta"
-                                                    fontWeight="bold"
-                                                    style={{
-                                                        color: THEME.textPrimary,
-                                                        marginBottom: '12px',
-                                                        display: 'block'
-                                                    }}
-                                                >
+                                                <Typography variant="delta" fontWeight="bold" style={{ color: THEME.textPrimary, marginBottom: '12px', display: 'block' }}>
                                                     Daily Message Volume
                                                 </Typography>
                                             </Box>
@@ -660,14 +736,7 @@ const StatisticsDashboard = () => {
                                         <CardBody padding={6}>
                                             <Flex direction="column" alignItems="stretch" gap={6}>
                                                 <Box>
-                                                    <Typography
-                                                        variant="delta"
-                                                        fontWeight="bold"
-                                                        style={{
-                                                            color: THEME.textPrimary,
-                                                            display: 'block'
-                                                        }}
-                                                    >
+                                                    <Typography variant="delta" fontWeight="bold" style={{ color: THEME.textPrimary, display: 'block' }}>
                                                         System Overview
                                                     </Typography>
                                                 </Box>
@@ -692,10 +761,12 @@ const StatisticsDashboard = () => {
                                         </CardBody>
                                     </StyledCard>
                                 </Grid.Item>
+                            </Grid.Root>
 
-                                {/* Admin Performance */}
-                                <Grid.Item col={12} >
-                                    <StyledCard>
+                            {/* Bottom Sections (Admin Performance & Hourly Activity) */}
+                            <div style={{ display: 'flex', gap: '24px', width: '100%', alignItems: 'stretch' }}>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                    <StyledCard style={{ height: '100%' }}>
                                         <CardBody padding={6}>
                                             <Flex direction="column" alignItems="stretch" gap={6}>
                                                 <Box>
@@ -723,7 +794,7 @@ const StatisticsDashboard = () => {
                                                                                 justifyContent: 'center',
                                                                                 fontWeight: 'bold',
                                                                                 fontSize: '18px',
-                                                                                color: THEME.textPrimary,
+                                                                                color: index === 0 ? THEME.white : THEME.textPrimary,
                                                                             }}
                                                                         >
                                                                             #{index + 1}
@@ -738,7 +809,7 @@ const StatisticsDashboard = () => {
                                                                         </Box>
                                                                     </Flex>
 
-                                                                    <Flex alignItems="center" gap={4} style={{ minWidth: '320px' }}>
+                                                                    <Flex alignItems="center" gap={4} style={{ minWidth: '150px' }}>
                                                                         <Box style={{ flex: 1, background: THEME.border, height: '10px', borderRadius: '6px', overflow: 'hidden' }}>
                                                                             <ProgressBar
                                                                                 $percentage={Math.max(5, (admin.count / stats.adminPerformance[0].count) * 100)}
@@ -749,7 +820,7 @@ const StatisticsDashboard = () => {
                                                                             fontWeight="bold"
                                                                             style={{
                                                                                 color: THEME.textPrimary,
-                                                                                minWidth: '100px',
+                                                                                minWidth: '50px',
                                                                                 textAlign: 'right',
                                                                                 fontSize: '16px'
                                                                             }}
@@ -762,26 +833,47 @@ const StatisticsDashboard = () => {
                                                         ))}
                                                     </Box>
                                                 ) : (
-                                                    <Flex justifyContent="center" padding={8} direction="column" alignItems="center" gap={3}>
-                                                        <EmptyStateLayout
-                                                            icon={<Message width="48px" height="48px" style={{ color: THEME.textSecondary }} />}
-                                                            content="No admin activity found in this period"
-                                                        />
-                                                    </Flex>
+                                                    <CustomEmptyStateWrapper>
+                                                        <Message width="48px" height="48px" color={THEME.textSecondary} style={{ marginBottom: '16px', opacity: 0.5 }} />
+                                                        <Typography variant="delta" fontWeight="semiBold" style={{ color: THEME.textSecondary }}>
+                                                            No admin activity found
+                                                        </Typography>
+                                                    </CustomEmptyStateWrapper>
                                                 )}
                                             </Flex>
                                         </CardBody>
                                     </StyledCard>
-                                </Grid.Item>
-                            </Grid.Root>
+                                </div>
+
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                    <StyledCard style={{ height: '100%' }}>
+                                        <CardBody padding={6}>
+                                            <Flex direction="column" alignItems="stretch" gap={6}>
+                                                <Box>
+                                                    <Typography variant="delta" fontWeight="bold" style={{ color: THEME.textPrimary, display: 'block' }}>
+                                                        Hourly Activity (Today UTC+7)
+                                                    </Typography>
+                                                    <Typography variant="pi" style={{ color: THEME.textSecondary, display: 'block', marginBottom: '16px' }}>
+                                                        Activity trend from 00:00 until now
+                                                    </Typography>
+                                                    <ActivityTrendChart data={stats.activityTrend} />
+                                                </Box>
+                                            </Flex>
+                                        </CardBody>
+                                    </StyledCard>
+                                </div>
+                            </div>
                         </>
                     ) : (
-                        <Flex justifyContent="center" padding={10}>
-                            <EmptyStateLayout
-                                icon={<ChartPie width="120px" height="120px" style={{ color: THEME.textSecondary }} />}
-                                content="No statistics available for the selected filters"
-                            />
-                        </Flex>
+                        <CustomEmptyStateWrapper>
+                            <ChartPie width="120px" height="120px" color={THEME.textSecondary} style={{ marginBottom: '24px', opacity: 0.3 }} />
+                            <Typography variant="alpha" fontWeight="bold" style={{ color: THEME.textPrimary, marginBottom: '8px' }}>
+                                No Data Available
+                            </Typography>
+                            <Typography variant="delta" style={{ color: THEME.textSecondary }}>
+                                We couldn't find any statistics for the selected filters.
+                            </Typography>
+                        </CustomEmptyStateWrapper>
                     )}
                 </Box>
             </Layouts.Content>
@@ -804,7 +896,7 @@ const SystemMetric = ({ icon, label, value, subtitle, variant }: any) => {
                 background: THEME.white,
                 borderRadius: '12px',
                 border: `1px solid ${THEME.border}`,
-                width: '100%',  // Thay vì 48%, giờ là 100%
+                width: '100%',
                 boxSizing: 'border-box',
             }}
         >
@@ -975,6 +1067,121 @@ const VolumeChart = ({ data }: { data: DailyVolume[] }) => {
                         </Typography>
                     );
                 })}
+            </Flex>
+        </Box>
+    );
+};
+
+
+const ActivityTrendChart = ({ data }: { data: ActivityTrend[] }) => {
+    const [hovered, setHovered] = useState<any>(null);
+
+    if (!data || !data.length) return <Typography variant="pi" style={{ color: THEME.textSecondary }}>No data</Typography>;
+
+    const maxVal = Math.max(...data.map(d => d.count), 5);
+    const padding = { top: 15, right: 35, bottom: 25, left: 35 };
+    const chartWidth = 600;
+    const chartHeight = 220;
+    const innerWidth = chartWidth - padding.left - padding.right;
+    const innerHeight = chartHeight - padding.top - padding.bottom;
+
+    const points = data.map((d, i) => {
+        const x = padding.left + (i / 23) * innerWidth;
+        const y = padding.top + innerHeight - (d.count / maxVal) * innerHeight;
+        return { x, y, count: d.count, hour: d.hour, label: d.label };
+    });
+
+    const linePath = points.map((p, i) =>
+        `${i === 0 ? 'M' : 'L'} ${p.x},${p.y}`
+    ).join(' ');
+
+    const areaPath = `M ${padding.left},${padding.top + innerHeight} ${linePath} L ${points[points.length - 1].x},${padding.top + innerHeight} Z`;
+
+    return (
+        <Box style={{ width: '100%' }}>
+            <Box style={{ height: '220px', position: 'relative', width: '100%' }}>
+                <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
+                    <defs>
+                        <linearGradient id="trendGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={THEME.primary} stopOpacity="0.15" />
+                            <stop offset="100%" stopColor={THEME.primary} stopOpacity="0.01" />
+                        </linearGradient>
+                    </defs>
+
+                    {/* Grid lines */}
+                    {[0, 0.5, 1].map((ratio, i) => {
+                        const y = padding.top + innerHeight * (1 - ratio);
+                        return (
+                            <line key={i} x1={padding.left} y1={y} x2={chartWidth - padding.right} y2={y}
+                                stroke={THEME.border} strokeWidth="1" strokeDasharray="3 3" opacity="0.4" />
+                        );
+                    })}
+
+                    {/* Area & Line */}
+                    <path d={areaPath} fill="url(#trendGradient)" style={{ transition: 'all 0.5s' }} />
+                    <path d={linePath} fill="none" stroke={THEME.primary} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'all 0.5s' }} />
+
+                    {/* Interactive Hotspots */}
+                    {points.map((p, i) => (
+                        <g key={i}>
+                            <rect
+                                x={p.x - (innerWidth / 46)}
+                                y={padding.top}
+                                width={innerWidth / 23}
+                                height={innerHeight}
+                                fill="transparent"
+                                onMouseEnter={() => setHovered(p)}
+                                onMouseLeave={() => setHovered(null)}
+                                style={{ cursor: 'pointer' }}
+                            />
+                            {hovered?.hour === p.hour && (
+                                <g pointerEvents="none">
+                                    <line x1={p.x} y1={padding.top} x2={p.x} y2={padding.top + innerHeight} stroke={THEME.primary} strokeWidth="1" strokeDasharray="4 2" />
+                                    <circle cx={p.x} cy={p.y} r="5" fill={THEME.primary} />
+                                    <circle cx={p.x} cy={p.y} r="8" fill={THEME.primary} fillOpacity="0.2" />
+                                </g>
+                            )}
+                        </g>
+                    ))}
+
+                    {/* Peak Dot (if not hovered) */}
+                    {!hovered && points.map((p, i) => (
+                        p.count === Math.max(...data.map(d => d.count)) && p.count > 0 && (
+                            <circle key={i} cx={p.x} cy={p.y} r="4" fill={THEME.white} stroke={THEME.primary} strokeWidth="2" pointerEvents="none" />
+                        )
+                    ))}
+                </svg>
+
+                {/* Tooltip Overlay */}
+                {hovered && (
+                    <Box style={{
+                        position: 'absolute',
+                        top: hovered.y - 45,
+                        left: `${(hovered.x / chartWidth) * 100}%`,
+                        transform: 'translateX(-50%)',
+                        background: 'rgba(0, 0, 0, 0.85)',
+                        color: THEME.white,
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        fontSize: '11px',
+                        pointerEvents: 'none',
+                        zIndex: 10,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                        textAlign: 'center',
+                        whiteSpace: 'nowrap'
+                    }}>
+                        <div style={{ fontWeight: 'bold' }}>{hovered.label || `${hovered.hour}:00`}</div>
+                        <div>{hovered.count} messages</div>
+                    </Box>
+                )}
+            </Box>
+
+            <Flex justifyContent="space-between" marginTop={2} style={{ borderTop: `1px solid ${THEME.border}`, paddingTop: '10px', paddingLeft: '35px', paddingRight: '35px' }}>
+                {data.filter((_, i) => i % 5 === 0 || i === 23).map((d, i) => (
+                    <Typography key={i} variant="pi" style={{ fontSize: 10, color: THEME.textSecondary, fontWeight: d.hour % 12 === 0 ? 'bold' : 'normal' }}>
+                        {d.label || `${d.hour}:00`}
+                    </Typography>
+                ))}
             </Flex>
         </Box>
     );

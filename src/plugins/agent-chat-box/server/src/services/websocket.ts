@@ -27,7 +27,7 @@ const websocket = ({ strapi }: { strapi: Core.Strapi }) => ({
       socket.on('authenticate', (data) => {
         const { userId, username } = data || {};
         strapi.log.info(` Client authenticated: ${username} (${userId})`);
-        
+
         if (userId) {
           socket.join(`user_${userId}`);
         }
@@ -55,21 +55,32 @@ const websocket = ({ strapi }: { strapi: Core.Strapi }) => ({
     senderType: string;
     content: string;
     datetime: string;
+    messageStatus?: string;
   }) {
     if (!io) {
       strapi.log.warn(' WebSocket not initialized, cannot emit event');
       return;
     }
 
-    strapi.log.info(` Emitting new message notification: conversation ${data.conversationId}`);
-    
+    strapi.log.info(` Emitting new message notification: conversation ${data.conversationId}, status: ${data.messageStatus}`);
+
     io.emit('message:new', data);
+  },
+
+  emitMessageStatusUpdate(data: {
+    messageId: number;
+    conversationId: number;
+    messageStatus: string;
+  }) {
+    if (!io) return;
+    strapi.log.info(` Emitting status update for message ${data.messageId}: ${data.messageStatus}`);
+    io.emit('message:status_updated', data);
   },
 
 
   emitConversationUpdate(conversationId: number) {
     if (!io) return;
-    
+
     io.emit('conversation:updated', { conversationId });
   },
 });
