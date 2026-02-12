@@ -768,7 +768,7 @@ const StatisticsDashboard = () => {
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <StyledCard style={{ height: '100%' }}>
                                         <CardBody padding={6}>
-                                            <Flex direction="column" alignItems="stretch" gap={6}>
+                                            <Flex direction="column" alignItems="stretch" gap={6} style={{ width: '100%' }}>
                                                 <Box>
                                                     <Typography variant="delta" fontWeight="bold" style={{ color: THEME.textPrimary }}>
                                                         Admin Performance
@@ -833,7 +833,7 @@ const StatisticsDashboard = () => {
                                                         ))}
                                                     </Box>
                                                 ) : (
-                                                    <CustomEmptyStateWrapper>
+                                                    <CustomEmptyStateWrapper style={{ width: '100%' }}>
                                                         <Message width="48px" height="48px" color={THEME.textSecondary} style={{ marginBottom: '16px', opacity: 0.5 }} />
                                                         <Typography variant="delta" fontWeight="semiBold" style={{ color: THEME.textSecondary }}>
                                                             No admin activity found
@@ -848,7 +848,7 @@ const StatisticsDashboard = () => {
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <StyledCard style={{ height: '100%' }}>
                                         <CardBody padding={6}>
-                                            <Flex direction="column" alignItems="stretch" gap={6}>
+                                            <Flex direction="column" alignItems="stretch" gap={6} style={{ width: '100%' }}>
                                                 <Box>
                                                     <Typography variant="delta" fontWeight="bold" style={{ color: THEME.textPrimary, display: 'block' }}>
                                                         Hourly Activity (Today UTC+7)
@@ -865,7 +865,7 @@ const StatisticsDashboard = () => {
                             </div>
                         </>
                     ) : (
-                        <CustomEmptyStateWrapper>
+                        <CustomEmptyStateWrapper style={{ width: '100%' }}>
                             <ChartPie width="120px" height="120px" color={THEME.textSecondary} style={{ marginBottom: '24px', opacity: 0.3 }} />
                             <Typography variant="alpha" fontWeight="bold" style={{ color: THEME.textPrimary, marginBottom: '8px' }}>
                                 No Data Available
