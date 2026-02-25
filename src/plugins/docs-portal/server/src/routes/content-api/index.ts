@@ -11,5 +11,14 @@ export default () => ({
         middlewares: ['plugin::docs-portal.serve-docs'],
       },
     },
+    {
+      method: 'GET',
+      path: '/data',
+      handler: 'controller.getDocsData',
+      config: {
+        auth: false,
+        policies: [],
+      },
+    },
   ],
 });

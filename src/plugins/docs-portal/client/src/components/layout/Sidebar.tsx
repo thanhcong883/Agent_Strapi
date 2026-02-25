@@ -1,7 +1,12 @@
 import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import type { Category } from '../../types/docs';
 
-export default function Sidebar() {
+interface SidebarProps {
+    categories: Category[];
+}
+
+export default function Sidebar({ categories }: SidebarProps) {
     const [activeItem, setActiveItem] = useState('welcome');
 
     const handleNavClick = (id: string) => {
@@ -57,80 +62,30 @@ export default function Sidebar() {
                 >
                     Welcome
                 </a>
-                <a
-                    href="#cdn-guide"
-                    className={`nav-item ${activeItem === 'cdn-guide' ? 'active' : ''}`}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick('cdn-guide');
-                    }}
-                >
-                    CDN Configuration
-                </a>
-                <a
-                    href="#storage-guide"
-                    className={`nav-item ${activeItem === 'storage-guide' ? 'active' : ''}`}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick('storage-guide');
-                    }}
-                >
-                    Storage Buckets
-                </a>
-                <a
-                    href="#waf-guide"
-                    className={`nav-item ${activeItem === 'waf-guide' ? 'active' : ''}`}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick('waf-guide');
-                    }}
-                >
-                    WAF Security Rules
-                </a>
 
-                <div className="sidebar-title">API Reference</div>
-                <a
-                    href="#auth"
-                    className={`nav-item ${activeItem === 'auth' ? 'active' : ''}`}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick('auth');
-                    }}
-                >
-                    Authentication
-                </a>
-                <a
-                    href="#cdn-api"
-                    className={`nav-item ${activeItem === 'cdn-api' ? 'active' : ''}`}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick('cdn-api');
-                    }}
-                >
-                    CDN Endpoints
-                </a>
-                <a
-                    href="#storage-api"
-                    className={`nav-item ${activeItem === 'storage-api' ? 'active' : ''}`}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick('storage-api');
-                    }}
-                >
-                    Storage API
-                </a>
-                <a
-                    href="#waf-api"
-                    className={`nav-item ${activeItem === 'waf-api' ? 'active' : ''}`}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        handleNavClick('waf-api');
-                    }}
-                >
-                    WAF API
-                </a>
+                {categories.map((category) => (
+                    <div key={category.id}>
+                        <div className="sidebar-title" style={{ marginTop: '1.5rem' }}>{category.name}</div>
+                        {category.articles.map((article) => {
+                            const articleId = `article-${article.slug}`;
+                            return (
+                                <a
+                                    key={article.id}
+                                    href={`#${articleId}`}
+                                    className={`nav-item ${activeItem === articleId ? 'active' : ''}`}
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        handleNavClick(articleId);
+                                    }}
+                                >
+                                    {article.title}
+                                </a>
+                            );
+                        })}
+                    </div>
+                ))}
 
-                <div className="sidebar-title">Support</div>
+                <div className="sidebar-title" style={{ marginTop: '2rem' }}>Support</div>
                 <a href="#" className="nav-item">
                     Community
                 </a>
