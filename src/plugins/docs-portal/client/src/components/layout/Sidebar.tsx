@@ -1,17 +1,25 @@
 import { ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
-import type { Category } from '../../types/docs';
+import type { Guide } from '../../types/docs';
 
 interface SidebarProps {
-    categories: Category[];
+    guides: Guide[];
+    selectedGuideId: number | null;
+    selectedCategoryId: number | null;
+    onSelectGuide: (guideId: number) => void;
+    onSelectCategory: (categoryId: number | null) => void;
+    onSelectWelcome: () => void;
 }
 
-export default function Sidebar({ categories }: SidebarProps) {
-    const [activeItem, setActiveItem] = useState('welcome');
-
-    const handleNavClick = (id: string) => {
-        setActiveItem(id);
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+export default function Sidebar({
+    guides,
+    selectedGuideId,
+    selectedCategoryId,
+    onSelectGuide,
+    onSelectCategory,
+    onSelectWelcome,
+}: SidebarProps) {
+    const handleScrollToTop = () => {
+        document.getElementById('welcome')?.scrollIntoView({ behavior: 'smooth' });
     };
 
     return (
@@ -54,34 +62,59 @@ export default function Sidebar({ categories }: SidebarProps) {
                 <div className="sidebar-title">User Guide</div>
                 <a
                     href="#welcome"
-                    className={`nav-item ${activeItem === 'welcome' ? 'active' : ''}`}
+                    className="nav-item"
                     onClick={(e) => {
                         e.preventDefault();
-                        handleNavClick('welcome');
+                        onSelectWelcome();
+                        handleScrollToTop();
                     }}
                 >
                     Welcome
                 </a>
 
-                {categories.map((category) => (
-                    <div key={category.id}>
-                        <div className="sidebar-title" style={{ marginTop: '1.5rem' }}>{category.name}</div>
-                        {category.articles.map((article) => {
-                            const articleId = `article-${article.slug}`;
-                            return (
-                                <a
-                                    key={article.id}
-                                    href={`#${articleId}`}
-                                    className={`nav-item ${activeItem === articleId ? 'active' : ''}`}
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        handleNavClick(articleId);
+                {guides.map((guide) => (
+                    <div key={guide.id} style={{ marginTop: '1.5rem' }}>
+                        {/* Guide level */}
+                        <button
+                            type="button"
+                            onClick={() => onSelectGuide(guide.id)}
+                            className={`nav-item ${selectedGuideId === guide.id ? 'active' : ''}`}
+                            style={{
+                                width: '100%',
+                                textAlign: 'left',
+                                background: 'none',
+                                border: 'none',
+                                paddingLeft: '1rem',
+                                fontWeight: 700,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.08em',
+                            }}
+                        >
+                            {guide.name}
+                        </button>
+
+                        {/* Chỉ hiển thị category khi guide đang được chọn */}
+                        {selectedGuideId === guide.id &&
+                            guide.categories.map((category) => (
+                                <button
+                                    key={category.id}
+                                    type="button"
+                                    onClick={() =>
+                                        onSelectCategory(
+                                            selectedCategoryId === category.id ? null : category.id,
+                                        )
+                                    }
+                                    className={`nav-item ${selectedCategoryId === category.id ? 'active' : ''}`}
+                                    style={{
+                                        width: '100%',
+                                        textAlign: 'left',
+                                        paddingLeft: '2rem',
+                                        fontSize: '0.9rem',
                                     }}
                                 >
-                                    {article.title}
-                                </a>
-                            );
-                        })}
+                                    {category.name}
+                                </button>
+                            ))}
                     </div>
                 ))}
 

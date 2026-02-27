@@ -116,6 +116,7 @@ html {
   text-decoration: none;
   border-radius: 8px;
   font-weight: 500;
+  font-size: 0.9rem;
   margin-bottom: 0.25rem;
   transition: all 0.2s ease;
 }
@@ -128,13 +129,25 @@ html {
 
 .sidebar-title {
   text-transform: uppercase;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--text-muted);
-  margin-top: 2rem;
-  margin-bottom: 0.75rem;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
   padding-left: 1rem;
   letter-spacing: 0.05em;
+}
+
+/* Guide title (tên tài liệu lớn: EVGCDN Guide, VOD, Live, VPS, S3) */
+.sidebar-guide-title {
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+  padding-left: 1rem;
+  letter-spacing: 0.08em;
 }
 
 .card {
@@ -150,6 +163,21 @@ html {
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.04);
 }
 
+/* Nội dung markdown (article) */
+.markdown-content {
+  /* Tránh tràn ngang làm lệch header / nút Visit Cloud Portal */
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.markdown-content pre {
+  max-width: 100%;
+}
+
+.markdown-content code {
+  white-space: pre-wrap;
+}
+
 .badge {
   padding: 0.25rem 0.75rem;
   border-radius: 9999px;
@@ -163,6 +191,17 @@ html {
   font-family: monospace;
   font-weight: 700;
   margin-right: 0.5rem;
+}
+
+/* Overrides */
+:root {
+  /* Sidebar rộng hơn một chút */
+  --sidebar-width: 320px;
+}
+
+.sidebar-guide-title {
+  /* Làm tên guide to hơn nữa cho dễ nhìn */
+  font-size: 0.95rem;
 }
 
 .meth-get {

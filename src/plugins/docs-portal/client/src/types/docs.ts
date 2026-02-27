@@ -20,6 +20,19 @@ export interface StrapiCategory {
     articles?: StrapiArticle[];
 }
 
+export interface StrapiGuide {
+    id: number;
+    documentId: string;
+    name: string;
+    slug: string;
+    code?: string;
+    order?: number;
+    createdAt: string;
+    updatedAt: string;
+    publishedAt: string;
+    categories?: StrapiCategory[];
+}
+
 export interface Article {
     id: number;
     title: string;
@@ -32,4 +45,13 @@ export interface Category {
     name: string;
     slug: string;
     articles: Article[];
+}
+
+export interface Guide {
+    id: number;
+    name: string;
+    slug: string;
+    code?: string;
+    order?: number;
+    categories: Category[];
 }

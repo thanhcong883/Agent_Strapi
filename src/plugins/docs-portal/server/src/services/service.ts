@@ -5,13 +5,19 @@ const service = ({ strapi }: { strapi: Core.Strapi }) => ({
     return 'Welcome to Strapi 🚀';
   },
 
+  /**
+   * Trả về dữ liệu docs đã được group theo:
+   * Guide -> Categories -> Articles
+   */
   async getDocsData() {
     try {
-      const categories = await strapi.documents('api::category.category').findMany({
-        populate: ['articles'],
+      const guides = await strapi.documents('api::guide.guide').findMany({
+        populate: ['categories', 'categories.articles'],
+        sort: { order: 'asc' },
         status: 'published',
       });
-      return categories;
+
+      return guides;
     } catch (error) {
       strapi.log.error('Error fetching docs data:', error);
       throw error;
