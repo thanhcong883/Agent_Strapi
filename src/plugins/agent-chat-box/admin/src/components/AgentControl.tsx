@@ -15,6 +15,7 @@ import { Cog } from '@strapi/icons';
 import { PLUGIN_ID } from '../pluginId';
 import MemberRoleModal from './MemberRoleModal';
 import BotSentToSelection from './BotSentToSelection';
+import { useIsMobile } from '../utils/useMediaQuery';
 
 interface Conversation {
   id: number;
@@ -62,6 +63,7 @@ const SimpleModal: React.FC<{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        padding: '10px',
       }}
       role="dialog"
       aria-modal="true"
@@ -70,8 +72,8 @@ const SimpleModal: React.FC<{
         onClick={onClose}
         style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }}
       />
-      <div style={{ position: 'relative', zIndex: 501, width: width }}>
-        <Box padding={4} background="neutral0" hasRadius shadow="tableShadow">
+      <div style={{ position: 'relative', zIndex: 501, width: '100%', maxWidth: width }}>
+        <Box padding={4} background="neutral0" hasRadius shadow="tableShadow" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
           <Flex direction="column" alignItems="stretch" gap={3}>
             <Flex justifyContent="space-between" alignItems="center">
               <Typography as="h2" variant="beta">{title}</Typography>
@@ -120,8 +122,8 @@ const SettingsModal: React.FC<{
             <Typography variant="delta" marginBottom={2}>
               Auto-reply Timer
             </Typography>
-            <Flex gap={3} alignItems="center">
-              <Box style={{ width: 120 }}>
+            <Flex gap={3} alignItems="center" wrap="wrap">
+              <Box style={{ width: '100%', maxWidth: 120 }}>
                 <Typography variant="pi" style={{ fontSize: 11 }}>Minutes</Typography>
                 <NumberInput
                   name="agentMinutes"
@@ -132,7 +134,7 @@ const SettingsModal: React.FC<{
                 />
               </Box>
 
-              <Box style={{ width: 120 }}>
+              <Box style={{ width: '100%', maxWidth: 120 }}>
                 <Typography variant="pi" style={{ fontSize: 11 }}>Seconds</Typography>
                 <NumberInput
                   name="agentSeconds"
@@ -222,6 +224,7 @@ const SettingsModal: React.FC<{
 const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
   if (!conversation) return null;
 
+  const isMobile = useIsMobile();
   const { put } = useFetchClient();
   const { toggleNotification } = useNotification();
 
@@ -377,8 +380,8 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
 
   return (
     <>
-      <Flex alignItems="center" justifyContent="space-between" style={{ width: '100%', gap: 8 }}>
-        <Flex alignItems="center" style={{ gap: 8 }}>
+      <Flex alignItems="center" justifyContent={isMobile ? "space-between" : "flex-start"} wrap="wrap" style={{ width: isMobile ? '100%' : 'auto', gap: 12 }}>
+        <Flex alignItems="center" wrap="wrap" style={{ gap: 8 }}>
           <Typography variant="sigma" style={{ fontSize: '12px', whiteSpace: 'nowrap' }}>
             AI Agent:
           </Typography>
@@ -427,9 +430,9 @@ const AgentControl: React.FC<Props> = ({ conversation, onUpdate }) => {
             variant={conversation?.group_admin ? 'success' : 'secondary'}
             size="S"
             disabled={!conversation || togglingGroupAdmin}
-            style={{ minWidth: '145px' }}
+            style={{ minWidth: '100px' }}
           >
-            {togglingGroupAdmin ? '...' : conversation?.group_admin ? 'Group Admin: ON' : 'Group Admin: OFF'}
+            {togglingGroupAdmin ? '...' : conversation?.group_admin ? 'GA: ON' : 'GA: OFF'}
           </Button>
         </Flex>
       </Flex>

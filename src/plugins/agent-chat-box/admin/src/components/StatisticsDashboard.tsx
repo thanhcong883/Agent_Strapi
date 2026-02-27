@@ -67,6 +67,10 @@ const Header = styled(Box)`
   z-index: 100;
   animation: ${fadeIn} 0.6s ease-out;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+
+  @media (max-width: 768px) {
+    padding: 15px 20px;
+  }
 `;
 
 const StyledCard = styled(Card)`
@@ -573,7 +577,7 @@ const StatisticsDashboard = () => {
                                 <Grid.Item col={3} s={6} xs={12}>
                                     <MetricCard $accentColor={THEME.info}>
                                         <CardBody padding={4} style={{
-                                            width: '220px',
+                                            width: '100%',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
@@ -607,7 +611,7 @@ const StatisticsDashboard = () => {
                                 <Grid.Item col={3} s={6} xs={12}>
                                     <MetricCard $accentColor={THEME.purple}>
                                         <CardBody padding={4} style={{
-                                            width: '220px',
+                                            width: '100%',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
@@ -641,7 +645,7 @@ const StatisticsDashboard = () => {
                                 <Grid.Item col={3} s={6} xs={12}>
                                     <MetricCard $accentColor={THEME.success}>
                                         <CardBody padding={4} style={{
-                                            width: '220px',
+                                            width: '100%',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
@@ -675,7 +679,7 @@ const StatisticsDashboard = () => {
                                 <Grid.Item col={3} s={6} xs={12}>
                                     <MetricCard $accentColor={THEME.primary}>
                                         <CardBody padding={4} style={{
-                                            width: '220px',
+                                            width: '100%',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
@@ -764,8 +768,8 @@ const StatisticsDashboard = () => {
                             </Grid.Root>
 
                             {/* Bottom Sections (Admin Performance & Hourly Activity) */}
-                            <div style={{ display: 'flex', gap: '24px', width: '100%', alignItems: 'stretch' }}>
-                                <div style={{ flex: 1, minWidth: 0 }}>
+                            <Flex gap={5} style={{ width: '100%', alignItems: 'stretch' }} wrap="wrap">
+                                <Box style={{ flex: 1, minWidth: '300px' }}>
                                     <StyledCard style={{ height: '100%' }}>
                                         <CardBody padding={6}>
                                             <Flex direction="column" alignItems="stretch" gap={6} style={{ width: '100%' }}>
@@ -843,9 +847,9 @@ const StatisticsDashboard = () => {
                                             </Flex>
                                         </CardBody>
                                     </StyledCard>
-                                </div>
+                                </Box>
 
-                                <div style={{ flex: 1, minWidth: 0 }}>
+                                <Box style={{ flex: 1, minWidth: '300px' }}>
                                     <StyledCard style={{ height: '100%' }}>
                                         <CardBody padding={6}>
                                             <Flex direction="column" alignItems="stretch" gap={6} style={{ width: '100%' }}>
@@ -861,8 +865,8 @@ const StatisticsDashboard = () => {
                                             </Flex>
                                         </CardBody>
                                     </StyledCard>
-                                </div>
-                            </div>
+                                </Box>
+                            </Flex>
                         </>
                     ) : (
                         <CustomEmptyStateWrapper style={{ width: '100%' }}>
