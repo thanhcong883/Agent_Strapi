@@ -15,6 +15,7 @@ import { Layouts, useFetchClient } from '@strapi/strapi/admin';
 import { PLUGIN_ID } from '../pluginId';
 import { Message, User, Monitor, ChartPie, ArrowClockwise } from '@strapi/icons';
 import styled, { keyframes } from 'styled-components';
+import { useIsMobile } from '../utils/useMediaQuery';
 
 
 /* ===== THEME COLORS ===== */
@@ -91,6 +92,10 @@ const StyledCard = styled(Card)`
 
 const MetricCard = styled(StyledCard) <{ $accentColor?: string }>`
   position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
   
   &::before {
     content: '';
@@ -369,6 +374,7 @@ interface Stats {
 
 /* ===== MAIN COMPONENT ===== */
 const StatisticsDashboard = () => {
+    const isMobile = useIsMobile();
     const [stats, setStats] = useState<Stats | null>(null);
     const [volume, setVolume] = useState<DailyVolume[]>([]);
     const [loading, setLoading] = useState(true);
@@ -577,11 +583,14 @@ const StatisticsDashboard = () => {
                                 <Grid.Item col={3} s={6} xs={12}>
                                     <MetricCard $accentColor={THEME.info}>
                                         <CardBody padding={4} style={{
+                                            height: '100%',
+                                            minHeight: '110px',
                                             width: '100%',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
                                             justifyContent: 'center',
+                                            textAlign: 'center'
                                         }}>
                                             <Box style={{ textAlign: 'center' }}>
                                                 <Typography
@@ -611,11 +620,14 @@ const StatisticsDashboard = () => {
                                 <Grid.Item col={3} s={6} xs={12}>
                                     <MetricCard $accentColor={THEME.purple}>
                                         <CardBody padding={4} style={{
+                                            height: '100%',
+                                            minHeight: '110px',
                                             width: '100%',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
                                             justifyContent: 'center',
+                                            textAlign: 'center'
                                         }}>
                                             <Box style={{ textAlign: 'center' }}>
                                                 <Typography
@@ -645,11 +657,14 @@ const StatisticsDashboard = () => {
                                 <Grid.Item col={3} s={6} xs={12}>
                                     <MetricCard $accentColor={THEME.success}>
                                         <CardBody padding={4} style={{
+                                            height: '100%',
+                                            minHeight: '110px',
                                             width: '100%',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
                                             justifyContent: 'center',
+                                            textAlign: 'center'
                                         }}>
                                             <Box style={{ textAlign: 'center' }}>
                                                 <Typography
@@ -679,14 +694,22 @@ const StatisticsDashboard = () => {
                                 <Grid.Item col={3} s={6} xs={12}>
                                     <MetricCard $accentColor={THEME.primary}>
                                         <CardBody padding={4} style={{
+                                            height: '100%',
+                                            minHeight: '110px',
                                             width: '100%',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
                                             justifyContent: 'center',
+                                            textAlign: 'center'
                                         }}>
-                                            <Flex justifyContent="space-between" alignItems="center">
-                                                <Box style={{ flex: 1 }}>
+                                            <Flex
+                                                justifyContent="space-between"
+                                                alignItems="center"
+                                                direction={isMobile ? "column" : "row"}
+                                                style={{ gap: isMobile ? '12px' : '13px' }}
+                                            >
+                                                <Box style={{ flex: 1, textAlign: isMobile ? 'center' : 'left' }}>
                                                     <Typography
                                                         variant="sigma"
                                                         style={{
@@ -704,15 +727,17 @@ const StatisticsDashboard = () => {
                                                         fontWeight="bold"
                                                         style={{
                                                             color: THEME.textPrimary,
-                                                            paddingLeft: '22px'
+                                                            paddingLeft: isMobile ? '0' : '32px'
                                                         }}
                                                     >
                                                         {stats.botMessages.toLocaleString()}
                                                     </Typography>
                                                 </Box>
-                                                <CircularProgress $percentage={botEfficiency} $color={THEME.primary}>
-                                                    <ProgressText style={{ paddingLeft: '3px' }}>{botEfficiency}%</ProgressText>
-                                                </CircularProgress>
+                                                {!isMobile && (
+                                                    <CircularProgress $percentage={botEfficiency} $color={THEME.primary}>
+                                                        <ProgressText style={{ paddingLeft: '3px' }}>{botEfficiency}%</ProgressText>
+                                                    </CircularProgress>
+                                                )}
                                             </Flex>
                                         </CardBody>
                                     </MetricCard>
