@@ -5,6 +5,7 @@ interface SidebarProps {
     guides: Guide[];
     selectedGuideId: number | null;
     selectedCategoryId: number | null;
+    expandedGuideId: number | null;
     onSelectGuide: (guideId: number) => void;
     onSelectCategory: (categoryId: number | null) => void;
     onSelectWelcome: () => void;
@@ -14,6 +15,7 @@ export default function Sidebar({
     guides,
     selectedGuideId,
     selectedCategoryId,
+    expandedGuideId,
     onSelectGuide,
     onSelectCategory,
     onSelectWelcome,
@@ -93,23 +95,22 @@ export default function Sidebar({
                             {guide.name}
                         </button>
 
-                        {/* Chỉ hiển thị category khi guide đang được chọn */}
-                        {selectedGuideId === guide.id &&
+                        {/* Chỉ hiển thị category khi guide đang được mở (expanded) */}
+                        {expandedGuideId === guide.id &&
                             guide.categories.map((category) => (
                                 <button
                                     key={category.id}
                                     type="button"
-                                    onClick={() =>
-                                        onSelectCategory(
-                                            selectedCategoryId === category.id ? null : category.id,
-                                        )
-                                    }
+                                    onClick={() => onSelectCategory(category.id)}
                                     className={`nav-item ${selectedCategoryId === category.id ? 'active' : ''}`}
                                     style={{
                                         width: '100%',
                                         textAlign: 'left',
                                         paddingLeft: '2rem',
                                         fontSize: '0.9rem',
+                                        background: 'none',
+                                        border: 'none',
+                                        cursor: 'pointer',
                                     }}
                                 >
                                     {category.name}

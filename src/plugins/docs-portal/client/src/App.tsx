@@ -10,16 +10,15 @@ function App() {
 
   const [selectedGuideId, setSelectedGuideId] = useState<number | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [expandedGuideId, setExpandedGuideId] = useState<number | null>(null);
 
   // Khởi tạo lựa chọn mặc định sau khi dữ liệu guides được load
   useEffect(() => {
     if (!guides.length) return;
 
     const firstGuide = guides[0];
-    const firstCategory = firstGuide.categories[0];
-
     setSelectedGuideId((prev) => prev ?? firstGuide.id);
-    setSelectedCategoryId((prev) => prev ?? (firstCategory ? firstCategory.id : null));
+    setExpandedGuideId((prev) => prev ?? firstGuide.id);
   }, [guides]);
 
   if (loading) {
@@ -39,10 +38,16 @@ function App() {
   }
 
   const handleSelectGuide = (guideId: number) => {
-    setSelectedGuideId(guideId);
-    const guide = guides.find((g) => g.id === guideId);
-    const firstCategory = guide?.categories[0];
-    setSelectedCategoryId(firstCategory ? firstCategory.id : null);
+    // Toggle expand/collapse danh sách category của guide
+    setExpandedGuideId((current) => (current === guideId ? null : guideId));
+
+    // Khi chọn guide mới (hoặc mở lại), chuyển nội dung sang guide đó + category đầu tiên
+    if (selectedGuideId !== guideId) {
+      setSelectedGuideId(guideId);
+      const guide = guides.find((g) => g.id === guideId);
+      const firstCategory = guide?.categories[0];
+      setSelectedCategoryId(firstCategory ? firstCategory.id : null);
+    }
   };
 
   const handleSelectCategory = (categoryId: number | null) => {
@@ -56,6 +61,7 @@ function App() {
   const handleSelectWelcome = () => {
     setSelectedGuideId(null);
     setSelectedCategoryId(null);
+    setExpandedGuideId(null);
     const el = document.getElementById('welcome');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
@@ -71,6 +77,7 @@ function App() {
       <Sidebar
         guides={guides}
         selectedGuideId={selectedGuideId}
+        expandedGuideId={expandedGuideId}
         selectedCategoryId={selectedCategoryId}
         onSelectGuide={handleSelectGuide}
         onSelectCategory={handleSelectCategory}
@@ -84,9 +91,7 @@ function App() {
 
           {activeGuide && activeCategory && (
             <section id={`guide-${activeGuide.code || activeGuide.slug}`}>
-              <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '4rem 0' }} />
-              <h2 style={{ marginBottom: '2rem' }}>{activeGuide.name}</h2>
-
+              <h2 style={{ marginBottom: '1.25rem' }}>{activeGuide.name}</h2>
               <CategorySection category={activeCategory} />
             </section>
           )}
