@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Page, Layouts } from '@strapi/strapi/admin';
 import { Box, Flex, Typography, Button } from '@strapi/design-system';
-import { Message, ChartPie } from '@strapi/icons';
+import { Message, ChartPie, ArrowLeft } from '@strapi/icons';
 import { useFetchClient } from '@strapi/strapi/admin';
 import PlatformSelector from '../components/PlatformSelector';
 import ConversationsList from '../components/ConversationsList';
@@ -12,11 +12,13 @@ import { useNotifications } from '../contexts/NotificationContext';
 import AgentControl from '../components/AgentControl';
 import StatisticsDashboard from '../components/StatisticsDashboard';
 import { getGlobalSocket, setPlatformMapping } from '../utils/globalNotifications';
+import { useIsMobile } from '../utils/useMediaQuery';
 
 interface Platform { id: number; name: string; }
 interface Conversation { id: number; title?: string | null; }
 
 const HomePageContent = () => {
+  const isMobile = useIsMobile();
   const [view, setView] = useState<'chat' | 'stats'>('chat');
   const [platforms, setPlatforms] = useState<Platform[]>([]);
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
@@ -115,7 +117,7 @@ const HomePageContent = () => {
     if (!silent) {
       setLoadingConversations(true);
       setConversations([]);
-      setSelectedConversation(null);
+      if (!isMobile) setSelectedConversation(null);
     }
 
     try {
@@ -168,19 +170,30 @@ const HomePageContent = () => {
               flexShrink: 0,
               zIndex: 10,
               borderBottom: '1px solid #dcdce4',
-              padding: '12px 24px',
+              padding: isMobile ? '8px 12px' : '12px 24px',
             }}
           >
-            <Flex justifyContent="space-between" alignItems="center">
-              <Flex gap={4} alignItems="center">
+            <Flex justifyContent="space-between" alignItems="center" direction={isMobile && view === 'chat' && selectedConversation ? 'column' : 'row'} gap={isMobile ? 2 : 0}>
+              <Flex gap={isMobile ? 2 : 4} alignItems="center" style={{ width: isMobile ? '100%' : 'auto' }}>
+                {isMobile && view === 'chat' && selectedConversation && (
+                  <Button
+                    variant="tertiary"
+                    onClick={() => setSelectedConversation(null)}
+                    startIcon={<ArrowLeft />}
+                    size="S"
+                    style={{ padding: '4px 8px' }}
+                  />
+                )}
+
                 {/* Platform Selector and Stats Toggle */}
-                <Flex gap={2} alignItems="center">
+                <Flex gap={2} alignItems="center" style={{ flex: isMobile ? 1 : 'none' }}>
                   <PlatformSelector
                     platforms={platforms}
                     selectedPlatform={selectedPlatform}
                     onSelect={(p) => {
                       setSelectedPlatform(p);
-                      setView('chat'); // Automatically switch to chat when platform selected
+                      setView('chat');
+                      setSelectedConversation(null);
                     }}
                     loading={loadingPlatforms}
                     platformUnreads={platformUnreads}
@@ -192,7 +205,7 @@ const HomePageContent = () => {
                       width: '1px',
                       height: '24px',
                       background: '#dcdce4',
-                      margin: '0 12px',
+                      margin: isMobile ? '0 4px' : '0 12px',
                       opacity: 0.5
                     }}
                   />
@@ -204,13 +217,13 @@ const HomePageContent = () => {
                     onClick={() => setView(view === 'stats' ? 'chat' : 'stats')}
                     size="S"
                   >
-                    {view === 'stats' ? 'Back to Chat' : 'Analytics'}
+                    {!isMobile ? (view === 'stats' ? 'Back to Chat' : 'Analytics') : ''}
                   </Button>
                 </Flex>
               </Flex>
 
-              {view === 'chat' && (
-                <Box style={{ maxWidth: '450px' }}>
+              {view === 'chat' && selectedConversation && (
+                <Box style={{ maxWidth: '100%', width: isMobile ? '100%' : 'auto' }}>
                   <AgentControl
                     conversation={selectedConversation}
                     onUpdate={handleAgentUpdate}
@@ -231,81 +244,88 @@ const HomePageContent = () => {
                 }}
               >
                 {/* Conversations List */}
-                <Box
-                  style={{
-                    width: '360px',
-                    borderRight: '1px solid #dcdce4',
-                    background: '#ffffff',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    height: '100%',
-                  }}
-                >
-                  <ConversationsList
-                    conversations={conversations}
-                    loading={loadingConversations}
-                    selectedConversation={selectedConversation}
-                    onSelectConversation={setSelectedConversation}
-                  />
-                </Box>
+                {(!isMobile || !selectedConversation) && (
+                  <Box
+                    style={{
+                      width: isMobile ? '100%' : '360px',
+                      borderRight: isMobile ? 'none' : '1px solid #dcdce4',
+                      background: '#ffffff',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      height: '100%',
+                    }}
+                  >
+                    <ConversationsList
+                      conversations={conversations}
+                      loading={loadingConversations}
+                      selectedConversation={selectedConversation}
+                      onSelectConversation={setSelectedConversation}
+                    />
+                  </Box>
+                )}
 
                 {/* Main Chat Area */}
-                <Box
-                  style={{
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    background: '#f6f6f9',
-                    height: '100%',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {selectedConversation ? (
-                    <>
-                      {/* Messages Panel */}
-                      <Box
-                        style={{
-                          flex: 1,
-                          overflowY: 'auto',
-                          position: 'relative',
-                        }}
-                      >
-                        <MessagesPanel
-                          conversation={selectedConversation}
-                        />
-                      </Box>
+                {(!isMobile || selectedConversation) && (
+                  <Box
+                    style={{
+                      flex: 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      background: '#f6f6f9',
+                      height: '100%',
+                      overflow: 'hidden',
+                      width: isMobile ? '100%' : 'auto',
+                    }}
+                  >
+                    {selectedConversation ? (
+                      <>
+                        {/* Messages Panel */}
+                        <Box
+                          style={{
+                            flex: 1,
+                            overflowY: 'auto',
+                            position: 'relative',
+                          }}
+                        >
+                          <MessagesPanel
+                            conversation={selectedConversation}
+                          />
+                        </Box>
 
-                      {/* Message Input */}
-                      <Box
-                        padding={3}
-                        background="neutral0"
-                        style={{
-                          borderTop: '1px solid #dcdce4',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <MessageInput
-                          conversationId={selectedConversation.id}
-                          onMessageSent={handleMessageSent}
-                        />
-                      </Box>
-                    </>
-                  ) : (
-                    <Flex
-                      justifyContent="center"
-                      alignItems="center"
-                      direction="column"
-                      style={{ height: '100%' }}
-                    >
-                      <Box style={{ textAlign: 'center' }}>
-                        <Message width="64px" height="64px" color="#dcdce4" />
-                        <Typography variant="omega" textColor="neutral600" display="block" marginTop={4}>
-                          Choose a conversation from the list to start chatting
-                        </Typography>
-                      </Box>
-                    </Flex>
-                  )}
-                </Box>
+                        {/* Message Input */}
+                        <Box
+                          padding={isMobile ? 2 : 3}
+                          background="neutral0"
+                          style={{
+                            borderTop: '1px solid #dcdce4',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <MessageInput
+                            conversationId={selectedConversation.id}
+                            onMessageSent={handleMessageSent}
+                          />
+                        </Box>
+                      </>
+                    ) : (
+                      !isMobile && (
+                        <Flex
+                          justifyContent="center"
+                          alignItems="center"
+                          direction="column"
+                          style={{ height: '100%' }}
+                        >
+                          <Box style={{ textAlign: 'center' }}>
+                            <Message width="64px" height="64px" color="#dcdce4" />
+                            <Typography variant="omega" textColor="neutral600" display="block" marginTop={4}>
+                              Choose a conversation from the list to start chatting
+                            </Typography>
+                          </Box>
+                        </Flex>
+                      )
+                    )}
+                  </Box>
+                )}
               </Flex>
             ) : (
               <Box style={{ height: '100%', overflowY: 'auto', background: '#f6f6f9' }}>
