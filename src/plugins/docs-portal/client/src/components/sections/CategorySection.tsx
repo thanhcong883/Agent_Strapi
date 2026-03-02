@@ -28,7 +28,7 @@ export default function CategorySection({ category }: CategorySectionProps) {
                     <div key={article.id} id={`article-${article.slug}`} className="article-container" style={{ marginBottom: '3rem' }}>
                         <h4 style={{ marginBottom: '1rem', color: 'var(--text-main)' }}>{article.title}</h4>
                         
-                        <Card style={{ background: 'var(--bg-soft)', padding: '1.5rem' }}>
+                        <Card>
                             <div className="markdown-content">
                                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                                     {article.content}

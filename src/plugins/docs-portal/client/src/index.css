@@ -173,6 +173,22 @@ html {
   overflow-wrap: anywhere;
 }
 
+.markdown-content img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1rem auto;
+}
+
+.markdown-content p {
+  margin: 0.75rem 0;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: 1.25rem;
+}
+
 .markdown-content pre {
   max-width: 100%;
 }
