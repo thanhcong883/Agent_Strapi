@@ -7,6 +7,15 @@ interface UseDocsDataResult {
     error: string | null;
 }
 
+function slugify(text: string): string {
+    return text
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+}
+
 export function useDocsData(): UseDocsDataResult {
     const [guides, setGuides] = useState<Guide[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
@@ -15,7 +24,6 @@ export function useDocsData(): UseDocsDataResult {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                // Fetch từ endpoint custom của plugin, trả về dữ liệu đã populate Guide → Categories → Articles
                 const response = await fetch('/api/docs-portal/data');
 
                 if (!response.ok) {
@@ -23,24 +31,22 @@ export function useDocsData(): UseDocsDataResult {
                 }
 
                 const data = await response.json();
-
-                // strapi.documents trả về plain array; nếu controller wrap thì xử lý thêm
                 const items = Array.isArray(data) ? data : (data.data || []);
 
                 const transformedGuides: Guide[] = items.map((guide: any) => ({
                     id: guide.id,
                     name: guide.name,
-                    slug: guide.slug,
+                    slug: guide.slug || slugify(guide.name),
                     code: guide.code,
                     order: guide.order,
                     categories: (guide.categories || []).map((cat: any) => ({
                         id: cat.id,
                         name: cat.name,
-                        slug: cat.slug,
+                        slug: cat.slug || slugify(cat.name),
                         articles: (cat.articles || []).map((art: any) => ({
                             id: art.id,
                             title: art.title,
-                            slug: art.slug,
+                            slug: art.slug || slugify(art.title),
                             content: art.content || '',
                         })),
                     })),

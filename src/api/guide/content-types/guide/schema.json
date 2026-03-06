@@ -20,6 +20,14 @@
     "order": {
       "type": "integer"
     },
+    "type": {
+      "type": "enumeration",
+      "default": "user-guide",
+      "enum": [
+        "user-guide",
+        "api-reference"
+      ]
+    },
     "categories": {
       "type": "relation",
       "relation": "oneToMany",

@@ -141,16 +141,142 @@ html {
   letter-spacing: 0.05em;
 }
 
-/* Guide title (tên tài liệu lớn: EVGCDN Guide, VOD, Live, VPS, S3) */
-.sidebar-guide-title {
-  text-transform: uppercase;
-  font-size: 0.85rem;
+/* ── Sidebar divider ── */
+.sidebar-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0.75rem 1rem;
+}
+
+/* ── Top-level sidebar sections: Welcome, User Guide, API Reference ── */
+.sidebar-top-section {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.6rem 1rem;
+  margin-bottom: 0.15rem;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.3rem;
   font-weight: 800;
   color: var(--text-main);
-  margin-top: 1.75rem;
-  margin-bottom: 0.5rem;
-  padding-left: 1rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-top-section:hover {
+  background: rgba(184, 123, 45, 0.06);
+}
+
+.sidebar-top-section.active {
+  color: var(--primary);
+  background: rgba(184, 123, 45, 0.1);
+}
+
+/* ── Guide buttons (doc names) ── */
+.sidebar-guide-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 1rem 0.5rem 1.75rem;
+  margin-bottom: 0.35rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text-main);
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+
+.sidebar-guide-btn:hover {
+  background: rgba(184, 123, 45, 0.06);
+}
+
+/* ── Category buttons ── */
+.sidebar-cat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 0.4rem 0.75rem;
+  margin-bottom: 0.3rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-weight: 400;
+  font-size: 0.88rem;
+  color: var(--text-main);
+  border-radius: 4px;
+  transition: background 0.15s ease;
+}
+
+.sidebar-cat-btn:hover {
+  background: rgba(184, 123, 45, 0.06);
+}
+
+/* ── Article list & links ── */
+.sidebar-art-list {
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--border);
+  margin-left: 0.75rem;
+  margin-top: 0.2rem;
+  margin-bottom: 0.4rem;
+}
+
+.sidebar-art-link {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.3rem 0.75rem;
+  background: transparent;
+  border: none;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  text-decoration: none;
+  margin-bottom: 0.05rem;
+}
+
+.sidebar-art-link:hover {
+  background: rgba(184, 123, 45, 0.06);
+  color: var(--primary);
+}
+
+.sidebar-art-link.active {
+  background: rgba(184, 123, 45, 0.1);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* ── Welcome cards ── */
+.welcome-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  text-decoration: none;
+  padding: 1.5rem;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 180px;
+}
+
+.welcome-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  border-color: var(--primary);
 }
 
 .card {
@@ -214,13 +340,7 @@ html {
 
 /* Overrides */
 :root {
-  /* Sidebar rộng hơn một chút */
   --sidebar-width: 320px;
-}
-
-.sidebar-guide-title {
-  /* Làm tên guide to hơn nữa cho dễ nhìn */
-  font-size: 0.95rem;
 }
 
 .meth-get {

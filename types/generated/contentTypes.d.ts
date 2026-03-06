@@ -667,6 +667,8 @@ export interface ApiGuideGuide extends Struct.CollectionTypeSchema {
     name: Schema.Attribute.String;
     order: Schema.Attribute.Integer;
     publishedAt: Schema.Attribute.DateTime;
+    type: Schema.Attribute.Enumeration<['user-guide', 'api-reference']> &
+      Schema.Attribute.DefaultTo<'user-guide'>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

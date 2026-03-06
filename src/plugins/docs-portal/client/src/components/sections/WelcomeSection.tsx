@@ -1,50 +1,109 @@
-import { Zap, Box, Shield } from 'lucide-react';
-import Badge from '../shared/Badge';
-import Card from '../shared/Card';
+import { Globe, Video, Radio, Server, Database } from 'lucide-react';
+import type { Guide } from '../../types/docs';
 
-export default function WelcomeSection() {
+interface WelcomeSectionProps {
+    guides: Guide[];
+    onNavigate: (path: string) => void;
+}
+
+const guideIcons: Record<string, any> = {
+    cdn: Globe,
+    vod: Video,
+    live: Radio,
+    vps: Server,
+    s3: Database,
+};
+
+const guideDescriptions: Record<string, string> = {
+    cdn: 'Configure and manage global content delivery with EVGCDN.',
+    vod: 'Transcode and distribute video on demand content.',
+    live: 'Set up live streaming channels with real-time delivery.',
+    vps: 'Deploy and manage cloud virtual private servers.',
+    s3: 'S3-compatible object storage with global access.',
+};
+
+export default function WelcomeSection({ guides, onNavigate }: WelcomeSectionProps) {
+    const handleCardClick = (e: React.MouseEvent, guide: Guide) => {
+        e.preventDefault();
+        const firstCat = guide.categories?.[0];
+        const firstArt = firstCat?.articles?.[0];
+        if (firstCat && firstArt) {
+            onNavigate(`/doc/${firstCat.slug}/${firstArt.slug}`);
+        }
+    };
+
     return (
         <section id="welcome">
-            <Badge>Developer Portal</Badge>
-            <h1 style={{ fontSize: '3.5rem', margin: '1rem 0' }}>
-                Build faster on 1 <span style={{ color: 'var(--primary)' }}>EVG Cloud</span>
-            </h1>
-            <p
-                style={{
-                    fontSize: '1.25rem',
+            <div style={{ marginBottom: '3rem' }}>
+                <span style={{
+                    display: 'inline-block',
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: '9999px',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    background: 'rgba(184, 123, 45, 0.1)',
+                    color: 'var(--primary)',
+                    marginBottom: '1rem',
+                }}>
+                    Developer Portal
+                </span>
+                <h1 style={{ fontSize: '3rem', margin: '0.75rem 0', lineHeight: 1.1 }}>
+                    Build faster on{' '}
+                    <span style={{ color: 'var(--primary)' }}>EVG Cloud</span>
+                </h1>
+                <p style={{
+                    fontSize: '1.15rem',
                     color: 'var(--text-muted)',
-                    maxWidth: '800px',
-                    marginBottom: '3rem',
-                }}
-            >
-                Comprehensive documentation for EVG's edge services. Deploy global CDN,
-                secure storage, and advanced WAF protection with our developer-first API
-                and tools.
-            </p>
+                    maxWidth: '700px',
+                    lineHeight: 1.7,
+                }}>
+                    Comprehensive documentation for EVG's cloud services. Select a guide below to get started.
+                </p>
+            </div>
 
-            <div className="grid">
-                <Card>
-                    <Zap style={{ color: 'var(--primary)', marginBottom: '1rem' }} />
-                    <h3>Quick Start</h3>
-                    <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-                        Initialize your first CDN zone in under 5 minutes using our CLI or
-                        API.
-                    </p>
-                </Card>
-                <Card>
-                    <Box style={{ color: 'var(--primary)', marginBottom: '1rem' }} />
-                    <h3>Storage S3</h3>
-                    <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-                        S3-compatible object storage with global replication and zero latency.
-                    </p>
-                </Card>
-                <Card>
-                    <Shield style={{ color: 'var(--primary)', marginBottom: '1rem' }} />
-                    <h3>Edge WAF</h3>
-                    <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>
-                        Protect your applications at the edge with custom firewall rules.
-                    </p>
-                </Card>
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                gap: '1.25rem',
+            }}>
+                {guides.map((guide) => {
+                    const Icon = guideIcons[guide.code || ''] || Globe;
+                    const desc = guideDescriptions[guide.code || ''] || `Explore ${guide.name} documentation.`;
+                    const firstCat = guide.categories?.[0];
+                    const firstArt = firstCat?.articles?.[0];
+                    const href = firstCat && firstArt ? `/doc/${firstCat.slug}/${firstArt.slug}` : '#';
+
+                    return (
+                        <a
+                            key={guide.id}
+                            href={href}
+                            onClick={(e) => handleCardClick(e, guide)}
+                            className="welcome-card"
+                        >
+                            <div style={{
+                                width: '40px',
+                                height: '40px',
+                                background: 'rgba(184, 123, 45, 0.1)',
+                                borderRadius: '10px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                marginBottom: '1rem',
+                            }}>
+                                <Icon size={20} style={{ color: 'var(--primary)' }} />
+                            </div>
+                            <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-main)' }}>
+                                {guide.name}
+                            </h3>
+                            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.5, flex: 1 }}>
+                                {desc}
+                            </p>
+                            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--primary)', marginTop: '0.75rem' }}>
+                                Read Guide →
+                            </span>
+                        </a>
+                    );
+                })}
             </div>
         </section>
     );

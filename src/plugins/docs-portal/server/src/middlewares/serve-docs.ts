@@ -1,19 +1,15 @@
 import fs from "fs";
 import path from "path";
 
-// Note: In Strapi, middleware functions are often factories or direct Koa middleware.
-// The original code was `module.exports = async (ctx, next) => { ... }` which is a direct Koa middleware.
-// We assume `strapi` global is available or we should try to import it. 
-// For now, declaring it as var to satisfy TS if it's global, 
-// OR we rely on `strapi` being globally defined in the runtime.
 import type { Core } from '@strapi/strapi';
 
 export default (config: any, { strapi }: { strapi: Core.Strapi }) => {
     return async (ctx: any, next: () => Promise<any>) => {
         const distDir = path.join(process.cwd(), "src/plugins/docs-portal/client/dist");
 
-        if (ctx.path === "/") {
-            strapi.log.info("Docs Portal: Intercepting root request");
+        const isSPARoute = ctx.path === "/" || ctx.path === "/doc" || ctx.path.startsWith("/doc/");
+
+        if (isSPARoute) {
             const filePath = path.join(distDir, "index.html");
             try {
                 const data = fs.readFileSync(filePath, "utf8");
@@ -21,10 +17,9 @@ export default (config: any, { strapi }: { strapi: Core.Strapi }) => {
                 ctx.body = data;
                 return;
             } catch (err) {
-                strapi.log.error("Docs Portal: Could not load documentation at root:", err);
+                strapi.log.error("Docs Portal: Could not load documentation:", err);
             }
         } else {
-            // Serve static files
             const safePath = path.normalize(ctx.path).replace(/^(\.\.[\/\\])+/, '');
             const filePath = path.join(distDir, safePath);
 

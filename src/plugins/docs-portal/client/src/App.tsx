@@ -1,104 +1,109 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import WelcomeSection from './components/sections/WelcomeSection';
 import CategorySection from './components/sections/CategorySection';
 import { useDocsData } from './hooks/useDocsData';
 
+function parsePath(pathname: string) {
+    const match = pathname.match(/^\/doc\/([^/]+)\/([^/]+)$/);
+    if (match) return { catSlug: match[1], artSlug: match[2] };
+    return null;
+}
+
 function App() {
-  const { guides, loading, error } = useDocsData();
+    const { guides, loading, error } = useDocsData();
+    const [pathname, setPathname] = useState(window.location.pathname);
 
-  const [selectedGuideId, setSelectedGuideId] = useState<number | null>(null);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
-  const [expandedGuideId, setExpandedGuideId] = useState<number | null>(null);
+    useEffect(() => {
+        const onPopState = () => setPathname(window.location.pathname);
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
+    }, []);
 
-  // Khởi tạo lựa chọn mặc định sau khi dữ liệu guides được load
-  useEffect(() => {
-    if (!guides.length) return;
+    const navigateTo = useCallback((path: string) => {
+        window.history.pushState(null, '', path);
+        setPathname(path);
+        const el = document.getElementById('docs-content-top');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, []);
 
-    const firstGuide = guides[0];
-    setSelectedGuideId((prev) => prev ?? firstGuide.id);
-    setExpandedGuideId((prev) => prev ?? firstGuide.id);
-  }, [guides]);
+    const parsed = useMemo(() => parsePath(pathname), [pathname]);
+    const isWelcome = !parsed;
 
-  if (loading) {
+    const { activeGuide, activeCategory, activeArticle } = useMemo(() => {
+        if (!parsed) return { activeGuide: null, activeCategory: null, activeArticle: null };
+
+        for (const guide of guides) {
+            for (const cat of guide.categories) {
+                if (cat.slug === parsed.catSlug) {
+                    const art = cat.articles.find(a => a.slug === parsed.artSlug) || null;
+                    return { activeGuide: guide, activeCategory: cat, activeArticle: art };
+                }
+            }
+        }
+
+        return { activeGuide: null, activeCategory: null, activeArticle: null };
+    }, [parsed, guides]);
+
+    if (loading) {
+        return (
+            <div className="app-container" style={{ justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+                <div>Loading documentation...</div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="app-container" style={{ justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+                <div style={{ color: 'red' }}>Error: {error}</div>
+            </div>
+        );
+    }
+
     return (
-      <div className="app-container" style={{ justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <div>Loading documentation...</div>
-      </div>
-    );
-  }
+        <div className="app-container">
+            <Sidebar
+                guides={guides}
+                pathname={pathname}
+                onNavigate={navigateTo}
+            />
+            <main className="main-content">
+                <Header />
+                <div className="content-body" id="docs-content-top">
+                    {isWelcome && (
+                        <WelcomeSection guides={guides} onNavigate={navigateTo} />
+                    )}
 
-  if (error) {
-    return (
-      <div className="app-container" style={{ justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <div style={{ color: 'red' }}>Error: {error}</div>
-      </div>
-    );
-  }
+                    {!isWelcome && activeGuide && activeArticle && (
+                        <section>
+                            <h2 style={{ marginBottom: '0.5rem' }}>{activeGuide.name}</h2>
+                            {activeCategory && (
+                                <h3 style={{
+                                    marginBottom: '1.25rem',
+                                    fontSize: '1rem',
+                                    fontWeight: 600,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.06em',
+                                    color: 'var(--text-muted)',
+                                }}>
+                                    {activeCategory.name}
+                                </h3>
+                            )}
+                            <CategorySection category={activeCategory!} articleId={activeArticle.id} />
+                        </section>
+                    )}
 
-  const handleSelectGuide = (guideId: number) => {
-    // Toggle expand/collapse danh sách category của guide
-    setExpandedGuideId((current) => (current === guideId ? null : guideId));
-
-    // Khi chọn guide mới (hoặc mở lại), chuyển nội dung sang guide đó + category đầu tiên
-    if (selectedGuideId !== guideId) {
-      setSelectedGuideId(guideId);
-      const guide = guides.find((g) => g.id === guideId);
-      const firstCategory = guide?.categories[0];
-      setSelectedCategoryId(firstCategory ? firstCategory.id : null);
-    }
-  };
-
-  const handleSelectCategory = (categoryId: number | null) => {
-    setSelectedCategoryId(categoryId);
-    const el = document.getElementById('docs-content-top');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const handleSelectWelcome = () => {
-    setSelectedGuideId(null);
-    setSelectedCategoryId(null);
-    setExpandedGuideId(null);
-    const el = document.getElementById('welcome');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const activeGuide = guides.find((g) => g.id === selectedGuideId) || guides[0];
-  const activeCategory =
-    activeGuide?.categories.find((c) => c.id === selectedCategoryId) || activeGuide?.categories[0];
-
-  return (
-    <div className="app-container">
-      <Sidebar
-        guides={guides}
-        selectedGuideId={selectedGuideId}
-        expandedGuideId={expandedGuideId}
-        selectedCategoryId={selectedCategoryId}
-        onSelectGuide={handleSelectGuide}
-        onSelectCategory={handleSelectCategory}
-        onSelectWelcome={handleSelectWelcome}
-      />
-      <main className="main-content">
-        <Header />
-        <div className="content-body" id="docs-content-top">
-          {/* Chỉ hiển thị trang Welcome khi chưa chọn category nào */}
-          {!activeCategory && <WelcomeSection />}
-
-          {activeGuide && activeCategory && (
-            <section id={`guide-${activeGuide.code || activeGuide.slug}`}>
-              <h2 style={{ marginBottom: '1.25rem' }}>{activeGuide.name}</h2>
-              <CategorySection category={activeCategory} />
-            </section>
-          )}
+                    {!isWelcome && !activeArticle && (
+                        <div style={{ padding: '3rem 0', textAlign: 'center', color: 'var(--text-muted)' }}>
+                            <p>Select an article from the sidebar to view its content.</p>
+                        </div>
+                    )}
+                </div>
+            </main>
         </div>
-      </main>
-    </div>
-  );
+    );
 }
 
 export default App;

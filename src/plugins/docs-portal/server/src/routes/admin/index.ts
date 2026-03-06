@@ -1,4 +1,13 @@
-export default () => ({
+export default {
   type: 'admin',
-  routes: [],
-});
+  routes: [
+    {
+      method: 'GET',
+      path: '/docs-data',
+      handler: 'controller.getDocsData',
+      config: {
+        policies: [],
+      },
+    },
+  ],
+};
