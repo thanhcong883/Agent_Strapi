@@ -28,7 +28,7 @@ export default function WelcomeSection({ guides, onNavigate }: WelcomeSectionPro
         const firstCat = guide.categories?.[0];
         const firstArt = firstCat?.articles?.[0];
         if (firstCat && firstArt) {
-            onNavigate(`/doc/${firstCat.slug}/${firstArt.slug}`);
+            onNavigate(`/doc/${guide.slug}/${firstCat.slug}/${firstArt.slug}`);
         }
     };
 
@@ -71,7 +71,7 @@ export default function WelcomeSection({ guides, onNavigate }: WelcomeSectionPro
                     const desc = guideDescriptions[guide.code || ''] || `Explore ${guide.name} documentation.`;
                     const firstCat = guide.categories?.[0];
                     const firstArt = firstCat?.articles?.[0];
-                    const href = firstCat && firstArt ? `/doc/${firstCat.slug}/${firstArt.slug}` : '#';
+                    const href = firstCat && firstArt ? `/doc/${guide.slug}/${firstCat.slug}/${firstArt.slug}` : '#';
 
                     return (
                         <a

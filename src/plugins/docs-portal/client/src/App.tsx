@@ -6,8 +6,8 @@ import CategorySection from './components/sections/CategorySection';
 import { useDocsData } from './hooks/useDocsData';
 
 function parsePath(pathname: string) {
-    const match = pathname.match(/^\/doc\/([^/]+)\/([^/]+)$/);
-    if (match) return { catSlug: match[1], artSlug: match[2] };
+    const match = pathname.match(/^\/doc\/([^/]+)\/([^/]+)\/([^/]+)$/);
+    if (match) return { guideSlug: match[1], catSlug: match[2], artSlug: match[3] };
     return null;
 }
 
@@ -34,16 +34,14 @@ function App() {
     const { activeGuide, activeCategory, activeArticle } = useMemo(() => {
         if (!parsed) return { activeGuide: null, activeCategory: null, activeArticle: null };
 
-        for (const guide of guides) {
-            for (const cat of guide.categories) {
-                if (cat.slug === parsed.catSlug) {
-                    const art = cat.articles.find(a => a.slug === parsed.artSlug) || null;
-                    return { activeGuide: guide, activeCategory: cat, activeArticle: art };
-                }
-            }
-        }
+        const guide = guides.find(g => g.slug === parsed.guideSlug);
+        if (!guide) return { activeGuide: null, activeCategory: null, activeArticle: null };
 
-        return { activeGuide: null, activeCategory: null, activeArticle: null };
+        const cat = guide.categories.find(c => c.slug === parsed.catSlug);
+        if (!cat) return { activeGuide: guide, activeCategory: null, activeArticle: null };
+
+        const art = cat.articles.find(a => a.slug === parsed.artSlug) || null;
+        return { activeGuide: guide, activeCategory: cat, activeArticle: art };
     }, [parsed, guides]);
 
     if (loading) {
@@ -70,7 +68,7 @@ function App() {
                 onNavigate={navigateTo}
             />
             <main className="main-content">
-                <Header />
+                <Header guides={guides} onNavigate={navigateTo} />
                 <div className="content-body" id="docs-content-top">
                     {isWelcome && (
                         <WelcomeSection guides={guides} onNavigate={navigateTo} />

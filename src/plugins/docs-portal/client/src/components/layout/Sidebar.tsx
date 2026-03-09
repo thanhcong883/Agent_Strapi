@@ -8,31 +8,29 @@ interface SidebarProps {
     onNavigate: (path: string) => void;
 }
 
-function buildArticlePath(catSlug: string, artSlug: string) {
-    return `/doc/${catSlug}/${artSlug}`;
+function buildArticlePath(guideSlug: string, catSlug: string, artSlug: string) {
+    return `/doc/${guideSlug}/${catSlug}/${artSlug}`;
 }
 
 export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) {
     const [expandedGuides, setExpandedGuides] = useState<Record<number, boolean>>({});
     const [expandedCategories, setExpandedCategories] = useState<Record<number, boolean>>({});
 
-    const pathMatch = pathname.match(/^\/doc\/([^/]+)\/([^/]+)$/);
-    const activeCatSlug = pathMatch?.[1] ?? null;
-    const activeArtSlug = pathMatch?.[2] ?? null;
+    const pathMatch = pathname.match(/^\/doc\/([^/]+)\/([^/]+)\/([^/]+)$/);
+    const activeGuideSlug = pathMatch?.[1] ?? null;
+    const activeCatSlug = pathMatch?.[2] ?? null;
+    const activeArtSlug = pathMatch?.[3] ?? null;
     const isWelcome = !pathMatch;
 
     useEffect(() => {
-        if (!activeCatSlug) return;
-        for (const guide of guides) {
-            for (const cat of guide.categories) {
-                if (cat.slug === activeCatSlug) {
-                    setExpandedGuides(prev => ({ ...prev, [guide.id]: true }));
-                    setExpandedCategories(prev => ({ ...prev, [cat.id]: true }));
-                    return;
-                }
-            }
-        }
-    }, [activeCatSlug, guides]);
+        if (!activeGuideSlug || !activeCatSlug) return;
+        const guide = guides.find(g => g.slug === activeGuideSlug);
+        if (!guide) return;
+        const cat = guide.categories.find(c => c.slug === activeCatSlug);
+        if (!cat) return;
+        setExpandedGuides(prev => ({ ...prev, [guide.id]: true }));
+        setExpandedCategories(prev => ({ ...prev, [cat.id]: true }));
+    }, [activeGuideSlug, activeCatSlug, guides]);
 
     const toggleGuide = (guideId: number) => {
         setExpandedGuides(prev => ({ ...prev, [guideId]: !prev[guideId] }));
@@ -105,8 +103,8 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
                                 {expandedCategories[cat.id] && (
                                     <div className="sidebar-art-list">
                                         {cat.articles.map((art) => {
-                                            const artPath = buildArticlePath(cat.slug, art.slug);
-                                            const isActive = activeCatSlug === cat.slug && activeArtSlug === art.slug;
+                                            const artPath = buildArticlePath(guide.slug, cat.slug, art.slug);
+                                            const isActive = activeGuideSlug === guide.slug && activeCatSlug === cat.slug && activeArtSlug === art.slug;
                                             return (
                                                 <a
                                                     key={art.id}
