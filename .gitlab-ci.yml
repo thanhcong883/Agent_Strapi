@@ -1,8 +1,14 @@
+include:
+  - project: 'devops/cicd'
+    ref: 'master'
+    file: 'base/remove-img-old.yml'
+
 stages:
   - build
   - deploy
   - notify_success
   - notify_failure
+  - remove_image_old
 .build_template:
   before_script:
     - docker login $CI_REGISTRY -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD
@@ -76,6 +82,20 @@ deploy_k8s:
   tags:
     - evg
 
+
+prune_img_old:
+  stage: remove_image_old
+  extends:
+    - .remove-img
+  environment:
+    name: dev
+  variables:
+    GITOPS_SECRET: huyabc321
+    GITOPS: http://img-old-delete-img-old.argocd/delete
+  only:
+    - dev
+  tags:
+    - k8s-dev
 
 notify_success:
   image: alpine
