@@ -76,18 +76,15 @@ function App() {
 
                     {!isWelcome && activeGuide && activeArticle && (
                         <section>
-                            <h2 style={{ marginBottom: '0.5rem' }}>{activeGuide.name}</h2>
                             {activeCategory && (
-                                <h3 style={{
+                                <h2 style={{
                                     marginBottom: '1.25rem',
-                                    fontSize: '1rem',
-                                    fontWeight: 600,
+                                    fontWeight: 700,
                                     textTransform: 'uppercase',
-                                    letterSpacing: '0.06em',
-                                    color: 'var(--text-muted)',
+                                    letterSpacing: '0.04em',
                                 }}>
                                     {activeCategory.name}
-                                </h3>
+                                </h2>
                             )}
                             <CategorySection category={activeCategory!} articleId={activeArticle.id} />
                         </section>
