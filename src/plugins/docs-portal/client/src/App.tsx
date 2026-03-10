@@ -5,9 +5,19 @@ import WelcomeSection from './components/sections/WelcomeSection';
 import CategorySection from './components/sections/CategorySection';
 import { useDocsData } from './hooks/useDocsData';
 
-function parsePath(pathname: string) {
-    const match = pathname.match(/^\/doc\/([^/]+)\/([^/]+)\/([^/]+)$/);
-    if (match) return { guideSlug: match[1], catSlug: match[2], artSlug: match[3] };
+interface ParsedPath {
+    guideSlug: string;
+    catSlug?: string;
+    artSlug?: string;
+}
+
+function parsePath(pathname: string): ParsedPath | null {
+    const full = pathname.match(/^\/doc\/([^/]+)\/([^/]+)\/([^/]+)$/);
+    if (full) return { guideSlug: full[1], catSlug: full[2], artSlug: full[3] };
+
+    const guideOnly = pathname.match(/^\/doc\/([^/]+)\/?$/);
+    if (guideOnly) return { guideSlug: guideOnly[1] };
+
     return null;
 }
 
@@ -31,16 +41,20 @@ function App() {
     const parsed = useMemo(() => parsePath(pathname), [pathname]);
     const isWelcome = !parsed;
 
+    const isGuideOverview = !!parsed && !parsed.catSlug;
+
     const { activeGuide, activeCategory, activeArticle } = useMemo(() => {
         if (!parsed) return { activeGuide: null, activeCategory: null, activeArticle: null };
 
         const guide = guides.find(g => g.slug === parsed.guideSlug);
         if (!guide) return { activeGuide: null, activeCategory: null, activeArticle: null };
 
+        if (!parsed.catSlug) return { activeGuide: guide, activeCategory: null, activeArticle: null };
+
         const cat = guide.categories.find(c => c.slug === parsed.catSlug);
         if (!cat) return { activeGuide: guide, activeCategory: null, activeArticle: null };
 
-        const art = cat.articles.find(a => a.slug === parsed.artSlug) || null;
+        const art = parsed.artSlug ? (cat.articles.find(a => a.slug === parsed.artSlug) || null) : null;
         return { activeGuide: guide, activeCategory: cat, activeArticle: art };
     }, [parsed, guides]);
 
@@ -74,7 +88,42 @@ function App() {
                         <WelcomeSection guides={guides} onNavigate={navigateTo} />
                     )}
 
-                    {!isWelcome && activeGuide && activeArticle && (
+                    {/* Guide overview: Card Grid */}
+                    {!isWelcome && isGuideOverview && activeGuide && (
+                        <section>
+                            <h2 style={{ marginBottom: '1.5rem', fontWeight: 700 }}>
+                                {activeGuide.name}
+                            </h2>
+                            <div className="api-card-grid">
+                                {activeGuide.categories.map((cat) => (
+                                    <div key={cat.id} className="api-card">
+                                        <div className="api-card-header">
+                                            <span className="api-card-title">{cat.name}</span>
+                                            <span className="api-card-count">{cat.articles.length}</span>
+                                        </div>
+                                        <div className="api-card-body">
+                                            {cat.articles.map((art) => {
+                                                const artPath = `/doc/${activeGuide.slug}/${cat.slug}/${art.slug}`;
+                                                return (
+                                                    <a
+                                                        key={art.id}
+                                                        href={artPath}
+                                                        onClick={(e) => { e.preventDefault(); navigateTo(artPath); }}
+                                                        className="api-card-link"
+                                                    >
+                                                        {art.title}
+                                                    </a>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
+                    {/* Single article view */}
+                    {!isWelcome && !isGuideOverview && activeGuide && activeArticle && (
                         <section>
                             {activeCategory && (
                                 <h2 style={{
@@ -90,7 +139,7 @@ function App() {
                         </section>
                     )}
 
-                    {!isWelcome && !activeArticle && (
+                    {!isWelcome && !isGuideOverview && !activeArticle && (
                         <div style={{ padding: '3rem 0', textAlign: 'center', color: 'var(--text-muted)' }}>
                             <p>Select an article from the sidebar to view its content.</p>
                         </div>

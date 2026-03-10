@@ -39,6 +39,7 @@ export function useDocsData(): UseDocsDataResult {
                     slug: guide.slug || slugify(guide.name),
                     code: guide.code,
                     order: guide.order,
+                    type: guide.type || 'user-guide',
                     categories: (guide.categories || []).map((cat: any) => ({
                         id: cat.id,
                         name: cat.name,

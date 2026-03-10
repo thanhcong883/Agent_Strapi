@@ -17,10 +17,10 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  font-family: 'Space Grotesk', sans-serif;
 }
 
 body {
-  font-family: 'Space Grotesk', sans-serif;
   color: var(--text-main);
   background-color: var(--bg-main);
   line-height: 1.6;
@@ -98,7 +98,6 @@ html {
   border: none;
   cursor: pointer;
   transition: all 0.3s ease;
-  font-family: 'Space Grotesk', sans-serif;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -197,6 +196,11 @@ html {
 
 .sidebar-guide-btn:hover {
   background: rgba(184, 123, 45, 0.06);
+}
+
+.sidebar-guide-btn.active {
+  color: var(--primary);
+  background: rgba(184, 123, 45, 0.1);
 }
 
 /* ── Category buttons ── */
@@ -366,7 +370,6 @@ html {
 }
 
 .api-meth {
-  font-family: monospace;
   font-weight: 700;
   margin-right: 0.5rem;
 }
@@ -420,6 +423,71 @@ pre code {
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 2rem;
   margin: 2rem 0;
+}
+
+/* ── API Card Grid (guide overview) ── */
+.api-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.api-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-main);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.api-card:hover {
+  border-color: var(--primary-light);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.api-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border);
+}
+
+.api-card-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-main);
+}
+
+.api-card-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: rgba(184, 123, 45, 0.1);
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.api-card-body {
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.api-card-link {
+  display: block;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.api-card-link:hover {
+  background: rgba(184, 123, 45, 0.08);
+  color: var(--primary);
 }
 
 @media (max-width: 1024px) {

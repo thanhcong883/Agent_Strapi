@@ -16,11 +16,15 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
     const [expandedGuides, setExpandedGuides] = useState<Record<number, boolean>>({});
     const [expandedCategories, setExpandedCategories] = useState<Record<number, boolean>>({});
 
-    const pathMatch = pathname.match(/^\/doc\/([^/]+)\/([^/]+)\/([^/]+)$/);
-    const activeGuideSlug = pathMatch?.[1] ?? null;
-    const activeCatSlug = pathMatch?.[2] ?? null;
-    const activeArtSlug = pathMatch?.[3] ?? null;
-    const isWelcome = !pathMatch;
+    const userGuides = guides.filter(g => g.type !== 'api-reference');
+    const apiGuides = guides.filter(g => g.type === 'api-reference');
+
+    const fullMatch = pathname.match(/^\/doc\/([^/]+)\/([^/]+)\/([^/]+)$/);
+    const guideOnlyMatch = pathname.match(/^\/doc\/([^/]+)\/?$/);
+    const activeGuideSlug = fullMatch?.[1] ?? guideOnlyMatch?.[1] ?? null;
+    const activeCatSlug = fullMatch?.[2] ?? null;
+    const activeArtSlug = fullMatch?.[3] ?? null;
+    const isWelcome = !fullMatch && !guideOnlyMatch;
 
     useEffect(() => {
         if (!activeGuideSlug || !activeCatSlug) return;
@@ -72,7 +76,7 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
                 {/* ── USER GUIDE ── */}
                 <div className="sidebar-top-section" style={{ cursor: 'default' }}>User Guide</div>
 
-                {guides.map((guide) => (
+                {userGuides.map((guide) => (
                     <div key={guide.id} style={{ marginBottom: '0.5rem' }}>
                         <button
                             type="button"
@@ -127,9 +131,60 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
 
                 {/* ── API REFERENCE ── */}
                 <div className="sidebar-top-section" style={{ cursor: 'default' }}>API Reference</div>
-                <div style={{ padding: '0.4rem 1rem', fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                    Coming soon...
-                </div>
+
+                {apiGuides.map((guide) => (
+                    <div key={guide.id} style={{ marginBottom: '0.5rem' }}>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                toggleGuide(guide.id);
+                                onNavigate(`/doc/${guide.slug}`);
+                            }}
+                            className={`sidebar-guide-btn ${activeGuideSlug === guide.slug && !activeCatSlug ? 'active' : ''}`}
+                        >
+                            <span>{guide.name}</span>
+                            {expandedGuides[guide.id]
+                                ? <ChevronDown size={16} color="var(--text-muted)" />
+                                : <ChevronRight size={16} color="var(--text-muted)" />
+                            }
+                        </button>
+
+                        {expandedGuides[guide.id] && guide.categories.map((cat) => (
+                            <div key={cat.id} style={{ paddingLeft: '1.25rem' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => toggleCategory(cat.id)}
+                                    className="sidebar-cat-btn"
+                                >
+                                    <span>{cat.name}</span>
+                                    {expandedCategories[cat.id]
+                                        ? <ChevronDown size={12} color="var(--text-muted)" />
+                                        : <ChevronRight size={12} color="var(--text-muted)" />
+                                    }
+                                </button>
+
+                                {expandedCategories[cat.id] && (
+                                    <div className="sidebar-art-list">
+                                        {cat.articles.map((art) => {
+                                            const artPath = buildArticlePath(guide.slug, cat.slug, art.slug);
+                                            const isActive = activeGuideSlug === guide.slug && activeCatSlug === cat.slug && activeArtSlug === art.slug;
+                                            return (
+                                                <a
+                                                    key={art.id}
+                                                    href={artPath}
+                                                    onClick={(e) => handleClick(e, artPath)}
+                                                    className={`sidebar-art-link ${isActive ? 'active' : ''}`}
+                                                >
+                                                    {art.title}
+                                                </a>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                ))}
 
                 <hr className="sidebar-divider" />
 
