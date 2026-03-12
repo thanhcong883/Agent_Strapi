@@ -490,6 +490,24 @@ pre code {
   color: var(--primary);
 }
 
+.server-url-badge {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+.server-url-badge code {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: var(--primary-dark);
+}
+
 @media (max-width: 1024px) {
   .sidebar {
     transform: translateX(-100%);

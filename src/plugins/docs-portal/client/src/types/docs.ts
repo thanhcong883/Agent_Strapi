@@ -55,5 +55,6 @@ export interface Guide {
     code?: string;
     order?: number;
     type?: string;
+    serverUrl?: string;
     categories: Category[];
 }

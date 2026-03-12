@@ -126,14 +126,26 @@ function App() {
                     {!isWelcome && !isGuideOverview && activeGuide && activeArticle && (
                         <section>
                             {activeCategory && (
-                                <h2 style={{
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'baseline',
                                     marginBottom: '1.25rem',
-                                    fontWeight: 700,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.04em',
                                 }}>
-                                    {activeCategory.name}
-                                </h2>
+                                    <h2 style={{
+                                        fontWeight: 700,
+                                        textTransform: 'uppercase',
+                                        letterSpacing: '0.04em',
+                                        margin: 0,
+                                    }}>
+                                        {activeCategory.name}
+                                    </h2>
+                                    {activeGuide.type === 'api-reference' && activeGuide.serverUrl && (
+                                        <span className="server-url-badge">
+                                            Server: <code>{activeGuide.serverUrl}</code>
+                                        </span>
+                                    )}
+                                </div>
                             )}
                             <CategorySection category={activeCategory!} articleId={activeArticle.id} />
                         </section>
