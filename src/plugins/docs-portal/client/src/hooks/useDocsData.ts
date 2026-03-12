@@ -19,6 +19,7 @@ function slugify(text: string): string {
 const SERVER_URL_MAP: Record<string, string> = {
     'headend-api': 'https://live-api.evgcdn.net',
     'evg-cdn-api': 'https://api.evgcdn.net',
+    'evgcdn-api': 'https://api.evgcdn.net',
     'evg-storage-api': 'https://storage-api.evgcdn.net',
     'nextidc-api-v1': 'https://storage-api.evgcdn.net',
 };
