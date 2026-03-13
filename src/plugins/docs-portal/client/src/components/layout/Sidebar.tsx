@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { ShieldCheck, ChevronDown, ChevronRight } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { ShieldCheck, ChevronDown, ChevronRight, Mail, Phone, Copy, Check } from 'lucide-react';
 import type { Guide } from '../../types/docs';
 
 interface SidebarProps {
@@ -44,10 +44,18 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
         setExpandedCategories(prev => ({ ...prev, [catId]: !prev[catId] }));
     };
 
+    const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
     const handleClick = (e: React.MouseEvent, path: string) => {
         e.preventDefault();
         onNavigate(path);
     };
+
+    const copyToClipboard = useCallback((text: string, key: string) => {
+        navigator.clipboard.writeText(text);
+        setCopiedKey(key);
+        setTimeout(() => setCopiedKey(null), 2000);
+    }, []);
 
     return (
         <aside className="sidebar">
@@ -190,8 +198,23 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
 
                 {/* ── SUPPORT ── */}
                 <div className="sidebar-top-section" style={{ cursor: 'default' }}>Support</div>
-                <a href="#" className="sidebar-art-link">Community</a>
-                <a href="#" className="sidebar-art-link">Contact Support</a>
+                <div className="sidebar-support">
+                    <button type="button" className="sidebar-support-link" onClick={() => copyToClipboard('support@evgcloud.com', 'email')}>
+                        <Mail size={14} />
+                        <span>support@evgcloud.com</span>
+                        {copiedKey === 'email' ? <Check size={12} className="copy-icon copied" /> : <Copy size={12} className="copy-icon" />}
+                    </button>
+                    <button type="button" className="sidebar-support-link" onClick={() => copyToClipboard('0985386150', 'thang')}>
+                        <Phone size={14} />
+                        <span>Mr Thắng: 0985 386 150</span>
+                        {copiedKey === 'thang' ? <Check size={12} className="copy-icon copied" /> : <Copy size={12} className="copy-icon" />}
+                    </button>
+                    <button type="button" className="sidebar-support-link" onClick={() => copyToClipboard('0934695484', 'cuong')}>
+                        <Phone size={14} />
+                        <span>Mr Cường: 0934 695 484</span>
+                        {copiedKey === 'cuong' ? <Check size={12} className="copy-icon copied" /> : <Copy size={12} className="copy-icon" />}
+                    </button>
+                </div>
             </nav>
         </aside>
     );

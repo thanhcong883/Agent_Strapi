@@ -1,4 +1,5 @@
-import { Globe, Video, Radio, Server, Database } from 'lucide-react';
+import { useState, useCallback } from 'react';
+import { Globe, Video, Radio, Server, Database, Mail, Phone, Headset, Copy, Check } from 'lucide-react';
 import type { Guide } from '../../types/docs';
 
 interface WelcomeSectionProps {
@@ -23,6 +24,14 @@ const guideDescriptions: Record<string, string> = {
 };
 
 export default function WelcomeSection({ guides, onNavigate }: WelcomeSectionProps) {
+    const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+    const copyToClipboard = useCallback((text: string, key: string) => {
+        navigator.clipboard.writeText(text);
+        setCopiedKey(key);
+        setTimeout(() => setCopiedKey(null), 2000);
+    }, []);
+
     const handleCardClick = (e: React.MouseEvent, guide: Guide) => {
         e.preventDefault();
         const firstCat = guide.categories?.[0];
@@ -104,6 +113,43 @@ export default function WelcomeSection({ guides, onNavigate }: WelcomeSectionPro
                         </a>
                     );
                 })}
+            </div>
+
+            {/* Support Section */}
+            <div className="support-section">
+                <div className="support-header">
+                    <Headset size={24} style={{ color: 'var(--primary)' }} />
+                    <h2>Need Help?</h2>
+                </div>
+                <p className="support-desc">
+                    Our support team is available to help you with any questions or issues.
+                </p>
+                <div className="support-cards">
+                    <button type="button" className="support-card" onClick={() => copyToClipboard('support@evgcloud.com', 'email')}>
+                        <Mail size={20} />
+                        <div>
+                            <div className="support-card-label">Email</div>
+                            <div className="support-card-value">support@evgcloud.com</div>
+                        </div>
+                        {copiedKey === 'email' ? <Check size={16} className="copy-icon copied" /> : <Copy size={16} className="copy-icon" />}
+                    </button>
+                    <button type="button" className="support-card" onClick={() => copyToClipboard('0985386150', 'thang')}>
+                        <Phone size={20} />
+                        <div>
+                            <div className="support-card-label">Mr Thắng</div>
+                            <div className="support-card-value">0985 386 150</div>
+                        </div>
+                        {copiedKey === 'thang' ? <Check size={16} className="copy-icon copied" /> : <Copy size={16} className="copy-icon" />}
+                    </button>
+                    <button type="button" className="support-card" onClick={() => copyToClipboard('0934695484', 'cuong')}>
+                        <Phone size={20} />
+                        <div>
+                            <div className="support-card-label">Mr Cường</div>
+                            <div className="support-card-value">0934 695 484</div>
+                        </div>
+                        {copiedKey === 'cuong' ? <Check size={16} className="copy-icon copied" /> : <Copy size={16} className="copy-icon" />}
+                    </button>
+                </div>
             </div>
         </section>
     );
