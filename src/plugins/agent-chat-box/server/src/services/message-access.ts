@@ -80,6 +80,8 @@ export default ({ strapi }) => ({
                     platform_id: platformIdForWebhook,
                     message_id: messageIdForWebhook,
                     user_id: userIdForWebhook,
+                    account_id: conversation.account.account_id || '',
+                    token: conversation.account.token || '',
                 },
             ];
 

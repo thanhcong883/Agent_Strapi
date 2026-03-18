@@ -458,6 +458,7 @@ export interface ApiAccountAccount extends Struct.CollectionTypeSchema {
     name: Schema.Attribute.String;
     platform: Schema.Attribute.Relation<'manyToOne', 'api::platform.platform'>;
     publishedAt: Schema.Attribute.DateTime;
+    token: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
