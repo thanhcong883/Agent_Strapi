@@ -155,11 +155,17 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           let conversation = null;
 
           if (platform_conv_id) {
+            const whereClause: any = {
+              platform_conv_id,
+              platform: platform.id,
+            };
+
+            if (account) {
+              whereClause.account = account.id;
+            }
+
             conversation = await strapi.db.query('api::conversation.conversation').findOne({
-              where: {
-                platform_conv_id,
-                platform: platform.id,
-              },
+              where: whereClause,
             });
           }
 
