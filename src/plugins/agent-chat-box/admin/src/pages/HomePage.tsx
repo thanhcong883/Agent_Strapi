@@ -7,6 +7,7 @@ import PlatformSelector from '../components/PlatformSelector';
 import ConversationsList from '../components/ConversationsList';
 import MessagesPanel from '../components/MessagesPanel';
 import MessageInput from '../components/MessageInput';
+import BotSelector from '../components/BotSelector';
 import { PLUGIN_ID } from '../pluginId';
 import { useNotifications } from '../contexts/NotificationContext';
 import AgentControl from '../components/AgentControl';
@@ -24,6 +25,7 @@ const HomePageContent = () => {
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [loadingPlatforms, setLoadingPlatforms] = useState(true);
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [platformUnreads, setPlatformUnreads] = useState<Record<number, number>>(() => {
@@ -59,9 +61,9 @@ const HomePageContent = () => {
 
   useEffect(() => {
     if (selectedPlatform && view === 'chat') {
-      loadConversations(selectedPlatform.id);
+      loadConversations(selectedPlatform.id, selectedAccountId);
     }
-  }, [selectedPlatform, view]);
+  }, [selectedPlatform, selectedAccountId, view]);
 
   // Real-time conversation updates via WebSocket
   useEffect(() => {
@@ -71,7 +73,7 @@ const HomePageContent = () => {
     if (!socket) return;
 
     const handleNewMessageGlobal = () => {
-      loadConversations(selectedPlatform.id, true);
+      loadConversations(selectedPlatform.id, selectedAccountId, true);
     };
 
     socket.on('message:new', handleNewMessageGlobal);
@@ -113,7 +115,7 @@ const HomePageContent = () => {
     }
   };
 
-  const loadConversations = async (platformId: number, silent = false) => {
+  const loadConversations = async (platformId: number, accountId: string | null = null, silent = false) => {
     if (!silent) {
       setLoadingConversations(true);
       setConversations([]);
@@ -121,7 +123,8 @@ const HomePageContent = () => {
     }
 
     try {
-      const res = await get(`/${PLUGIN_ID}/conversations?platformId=${platformId}`);
+      const accountQuery = accountId ? `&accountId=${accountId}` : '';
+      const res = await get(`/${PLUGIN_ID}/conversations?platformId=${platformId}${accountQuery}`);
       const data = res?.data?.data || res?.data || [];
       setConversations(Array.isArray(data) ? data : []);
 
@@ -140,13 +143,13 @@ const HomePageContent = () => {
 
   const handleAgentUpdate = () => {
     if (selectedPlatform) {
-      loadConversations(selectedPlatform.id, true);
+      loadConversations(selectedPlatform.id, selectedAccountId, true);
     }
   };
 
   const handleMessageSent = () => {
     if (selectedPlatform) {
-      loadConversations(selectedPlatform.id, true);
+      loadConversations(selectedPlatform.id, selectedAccountId, true);
     }
   };
 
@@ -192,12 +195,23 @@ const HomePageContent = () => {
                     selectedPlatform={selectedPlatform}
                     onSelect={(p) => {
                       setSelectedPlatform(p);
+                      setSelectedAccountId(null);
                       setView('chat');
                       setSelectedConversation(null);
                     }}
                     loading={loadingPlatforms}
                     platformUnreads={platformUnreads}
                   />
+
+                  {selectedPlatform && (selectedPlatform as any).accounts?.length > 1 && (
+                    <Box style={{ minWidth: '150px' }}>
+                      <BotSelector
+                        accounts={(selectedPlatform as any).accounts || []}
+                        selectedAccountId={selectedAccountId}
+                        onSelect={setSelectedAccountId}
+                      />
+                    </Box>
+                  )}
 
                   {/* Vertical Separator */}
                   <Box

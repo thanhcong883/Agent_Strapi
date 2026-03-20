@@ -3,6 +3,7 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
   async getPlatforms(ctx) {
     try {
       const platforms = await strapi.entityService.findMany('api::platform.platform', {
+        populate: ['accounts'],
         sort: { name: 'asc' },
       });
 
@@ -15,12 +16,16 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
 
   async getConversations(ctx) {
     try {
-      const { platformId } = ctx.query;
+      const { platformId, accountId } = ctx.query;
 
       const filters: any = {};
 
       if (platformId) {
         filters.platform = { id: platformId };
+      }
+
+      if (accountId) {
+        filters.account = { id: accountId };
       }
 
       const conversations = await strapi.entityService.findMany(
