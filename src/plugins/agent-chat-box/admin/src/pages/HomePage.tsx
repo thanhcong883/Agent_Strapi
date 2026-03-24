@@ -318,6 +318,7 @@ const HomePageContent = () => {
                           <MessageInput
                             conversationId={selectedConversation.id}
                             onMessageSent={handleMessageSent}
+                            platform={selectedPlatform}
                           />
                         </Box>
                       </>

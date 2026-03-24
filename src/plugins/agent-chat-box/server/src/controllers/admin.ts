@@ -126,7 +126,7 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
   async sendMessage(ctx) {
     try {
       const { conversationId } = ctx.params;
-      const { content } = ctx.request.body;
+      const { content, accountId } = ctx.request.body;
 
       if (!content || String(content).trim() === '') {
         return ctx.badRequest('content is required');
@@ -135,7 +135,11 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
       const message = await strapi
         .plugin('agent-chat-box')
         .service('messageAccess')
-        .createMessageAsBot(Number(conversationId), String(content).trim());
+        .createMessageAsBot(
+          Number(conversationId),
+          String(content).trim(),
+          accountId ? Number(accountId) : undefined
+        );
 
       return ctx.send({
         data: message,

@@ -160,7 +160,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
               platform: platform.id,
             };
 
-            if (account) {
+            if (conversation_type === 'private' && account) {
               whereClause.account = account.id;
             }
 

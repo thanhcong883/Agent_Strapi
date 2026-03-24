@@ -1,3 +1,5 @@
+import type { Core } from '@strapi/strapi';
+
 export default ({ strapi }) => ({
     async isCustomerInConversation(customerId: number, conversationId: number): Promise<boolean> {
         const memberships = await strapi.entityService.findMany(
@@ -28,18 +30,35 @@ export default ({ strapi }) => ({
         return memberships.map((m: any) => m.conversation.id);
     },
 
-    async createMessageAsBot(conversationId, content) {
+    async createMessageAsBot(conversationId: number, content: string, overrideAccountId?: number) {
+        const strapi = (this as any).strapi as Core.Strapi;
+
+        // Fetch conversation including account and platform
         const conversation = await strapi.db.query('api::conversation.conversation').findOne({
             where: { id: conversationId },
             populate: ['account', 'platform'],
         });
 
         if (!conversation) {
-            throw new Error('Conversation not found');
+            throw new Error(`Conversation with id ${conversationId} not found`);
         }
 
-        if (!conversation.account) {
-            throw new Error('Conversation has no associated account');
+        let account = conversation.account;
+
+        // If an override accountId is provided, fetch that account instead
+        if (overrideAccountId) {
+            const overrideAccount = await strapi.db.query('api::account.account').findOne({
+                where: { id: overrideAccountId }
+            });
+            if (overrideAccount) {
+                account = overrideAccount;
+            } else {
+                strapi.log.warn(`Override accountId ${overrideAccountId} not found, falling back to conversation default`);
+            }
+        }
+
+        if (!account || !account.account_id) {
+            throw new Error(`No bot account associated with conversation ${conversationId}`);
         }
 
         const accountId = conversation.account.account_id || String(conversation.account.id);
@@ -81,8 +100,8 @@ export default ({ strapi }) => ({
                     platform_name: conversation.platform?.name || '',
                     message_id: messageIdForWebhook,
                     user_id: userIdForWebhook,
-                    account_id: conversation.account.account_id || '',
-                    token: conversation.account.token || '',
+                    account_id: account.account_id || '',
+                    token: account.token || '',
                 },
             ];
 
