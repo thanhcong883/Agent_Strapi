@@ -78,6 +78,7 @@ export default ({ strapi }) => ({
                     group_id: groupId,
                     content,
                     platform_id: platformIdForWebhook,
+                    platform_name: conversation.platform?.name || '',
                     message_id: messageIdForWebhook,
                     user_id: userIdForWebhook,
                     account_id: conversation.account.account_id || '',
