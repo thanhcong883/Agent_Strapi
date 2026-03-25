@@ -60,7 +60,7 @@ const MessageInput: React.FC<Props> = ({ conversation, onMessageSent }) => {
 
   return (
     <Box>
-      <Flex gap={2} alignItems="flex-end">
+      <Flex gap={2} alignItems="center">
         <Box flex="1">
           <textarea
             ref={textareaRef}

@@ -31,7 +31,7 @@ const HomePageContent: React.FC<Props> = ({ initialView = 'chat' }) => {
 
   // Sync view with URL path
   useEffect(() => {
-    if (location.pathname.endsWith('/statistics')) {
+    if (location.pathname.includes('/statistics')) {
       setView('stats');
     } else {
       setView('chat');
