@@ -636,7 +636,6 @@ export interface ApiCustomerCustomer extends Struct.CollectionTypeSchema {
     platform: Schema.Attribute.Relation<'manyToOne', 'api::platform.platform'>;
     platform_user_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
-    role: Schema.Attribute.Enumeration<['admin', 'boss', 'customer']>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
