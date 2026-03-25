@@ -30,8 +30,7 @@ export default ({ strapi }) => ({
         return memberships.map((m: any) => m.conversation.id);
     },
 
-    async createMessageAsBot(conversationId: number, content: string, overrideAccountId?: number) {
-        const strapi = (this as any).strapi as Core.Strapi;
+    async createMessageAsBot(conversationId: number, content: string) {
 
         // Fetch conversation including account and platform
         const conversation = await strapi.db.query('api::conversation.conversation').findOne({
@@ -43,26 +42,13 @@ export default ({ strapi }) => ({
             throw new Error(`Conversation with id ${conversationId} not found`);
         }
 
-        let account = conversation.account;
-
-        // If an override accountId is provided, fetch that account instead
-        if (overrideAccountId) {
-            const overrideAccount = await strapi.db.query('api::account.account').findOne({
-                where: { id: overrideAccountId }
-            });
-            if (overrideAccount) {
-                account = overrideAccount;
-            } else {
-                strapi.log.warn(`Override accountId ${overrideAccountId} not found, falling back to conversation default`);
-            }
-        }
+        const account = conversation.account;
 
         if (!account || !account.account_id) {
             throw new Error(`No bot account associated with conversation ${conversationId}`);
         }
 
-        const accountId = conversation.account.account_id || String(conversation.account.id);
-        console.log(accountId)
+        const accountId = account.account_id || String(account.id);
 
         const nowIso = new Date().toISOString();
 

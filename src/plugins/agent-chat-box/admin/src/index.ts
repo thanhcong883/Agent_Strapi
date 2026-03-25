@@ -6,11 +6,24 @@ import { initGlobalNotifications } from './utils/globalNotifications';
 export default {
   register(app: any) {
     app.addMenuLink({
-      to: `plugins/${PLUGIN_ID}`,
+      to: `plugins/${PLUGIN_ID}/chat`,
       icon: Message,
       intlLabel: {
-        id: `${PLUGIN_ID}.plugin.name`,
-        defaultMessage: PLUGIN_ID,
+        id: `${PLUGIN_ID}.chat.name`,
+        defaultMessage: 'Chat Box',
+      },
+      Component: async () => {
+        const { App } = await import('./pages/App');
+        return App;
+      },
+    });
+
+    app.addMenuLink({
+      to: `plugins/${PLUGIN_ID}/statistics`,
+      icon: ChartPie,
+      intlLabel: {
+        id: `${PLUGIN_ID}.analytics.name`,
+        defaultMessage: 'Analytics',
       },
       Component: async () => {
         const { App } = await import('./pages/App');

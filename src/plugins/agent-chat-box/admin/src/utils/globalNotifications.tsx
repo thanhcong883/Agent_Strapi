@@ -5,7 +5,7 @@ const STORAGE_KEY_LAST_MSG = 'agent-chat-box:last-message-times';
 const STORAGE_KEY_CURRENT = 'agent-chat-box:current-conversation';
 const STORAGE_KEY_PROCESSED = 'agent-chat-box:processed-messages';
 const STYLE_ID = 'agent-chat-box-menu-badge';
-const PLUGIN_PATH = '/admin/plugins/agent-chat-box';
+const PLUGIN_PATH = '/admin/plugins/agent-chat-box/chat';
 const STORAGE_KEY_PLATFORM_MAP = 'agent-chat-box:platform-mapping';
 const STORAGE_KEY_PLATFORM_UNREAD = 'agent-chat-box:platform-unread-counts';
 

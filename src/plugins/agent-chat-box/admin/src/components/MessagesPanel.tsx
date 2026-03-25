@@ -173,7 +173,7 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
     socket.on('message:new', handleNewSocketMessage);
     socket.on('message:status_updated', handleStatusUpdate);
 
-    return () => {  
+    return () => {
       socket.off('message:new', handleNewSocketMessage);
       socket.off('message:status_updated', handleStatusUpdate);
     };

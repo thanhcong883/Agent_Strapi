@@ -166,6 +166,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
             conversation = await strapi.db.query('api::conversation.conversation').findOne({
               where: whereClause,
+              populate: ['account'],
             });
           }
 
