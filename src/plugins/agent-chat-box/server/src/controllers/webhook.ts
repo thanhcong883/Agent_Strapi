@@ -30,6 +30,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             platform_msg_id,
             content,
             sender_time,
+            token,
           } = item;
 
           const platform_id = platform_id_raw ? Number(platform_id_raw) : null;
@@ -121,18 +122,51 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             });
 
             if (!account) {
-              strapi.log.warn(`Account with account_id="${account_id_str}" not found`);
+              if (token) {
+                strapi.log.info(`Creating new account for account_id="${account_id_str}"`);
+
+                // Get current count of bots for this platform to generate name
+                const botCount = await strapi.db.query('api::account.account').count({
+                  where: { platform: platform.id },
+                });
+
+                const botName = `Bot ${platform.name} ${botCount + 1}`;
+
+                account = await strapi.db.query('api::account.account').create({
+                  data: {
+                    account_id: account_id_str,
+                    token: token,
+                    platform: platform.id,
+                    name: botName,
+                  },
+                });
+              } else {
+                strapi.log.warn(`Account with account_id="${account_id_str}" not found and no token provided`);
+              }
+            } else if (token && account.token !== token) {
+              strapi.log.info(`Updating token for account_id="${account_id_str}"`);
+              account = await strapi.db.query('api::account.account').update({
+                where: { id: account.id },
+                data: { token: token },
+              });
             }
           }
 
           let conversation = null;
 
           if (platform_conv_id) {
+            const whereClause: any = {
+              platform_conv_id,
+              platform: platform.id,
+            };
+
+            if (conversation_type === 'private' && account) {
+              whereClause.account = account.id;
+            }
+
             conversation = await strapi.db.query('api::conversation.conversation').findOne({
-              where: {
-                platform_conv_id,
-                platform: platform.id,
-              },
+              where: whereClause,
+              populate: ['account'],
             });
           }
 

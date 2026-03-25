@@ -5,15 +5,17 @@ import { useFetchClient } from '@strapi/strapi/admin';
 import { PLUGIN_ID } from '../pluginId';
 
 interface Props {
-  conversationId: number;
+  conversation: { id: number };
   onMessageSent?: () => void;
 }
 
-const MessageInput: React.FC<Props> = ({ conversationId, onMessageSent }) => {
+const MessageInput: React.FC<Props> = ({ conversation, onMessageSent }) => {
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { post } = useFetchClient();
+
+  const conversationId = conversation.id;
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -23,6 +25,10 @@ const MessageInput: React.FC<Props> = ({ conversationId, onMessageSent }) => {
       textarea.style.height = `${newHeight}px`;
     }
   }, [content]);
+
+  useEffect(() => {
+    textareaRef.current?.focus();
+  }, [conversation.id]);
 
   const handleSend = async () => {
     if (!content.trim() || sending) return;
@@ -38,6 +44,10 @@ const MessageInput: React.FC<Props> = ({ conversationId, onMessageSent }) => {
       console.error('Failed to send message', err);
     } finally {
       setSending(false);
+      // Re-focus the textarea so the user can keep typing immediately
+      setTimeout(() => {
+        textareaRef.current?.focus();
+      }, 0);
     }
   };
 
@@ -50,7 +60,7 @@ const MessageInput: React.FC<Props> = ({ conversationId, onMessageSent }) => {
 
   return (
     <Box>
-      <Flex gap={2} alignItems="flex-end">
+      <Flex gap={2} alignItems="center">
         <Box flex="1">
           <textarea
             ref={textareaRef}

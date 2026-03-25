@@ -1,3 +1,5 @@
+import type { Core } from '@strapi/strapi';
+
 export default ({ strapi }) => ({
     async isCustomerInConversation(customerId: number, conversationId: number): Promise<boolean> {
         const memberships = await strapi.entityService.findMany(
@@ -28,22 +30,25 @@ export default ({ strapi }) => ({
         return memberships.map((m: any) => m.conversation.id);
     },
 
-    async createMessageAsBot(conversationId, content) {
+    async createMessageAsBot(conversationId: number, content: string) {
+
+        // Fetch conversation including account and platform
         const conversation = await strapi.db.query('api::conversation.conversation').findOne({
             where: { id: conversationId },
             populate: ['account', 'platform'],
         });
 
         if (!conversation) {
-            throw new Error('Conversation not found');
+            throw new Error(`Conversation with id ${conversationId} not found`);
         }
 
-        if (!conversation.account) {
-            throw new Error('Conversation has no associated account');
+        const account = conversation.account;
+
+        if (!account || !account.account_id) {
+            throw new Error(`No bot account associated with conversation ${conversationId}`);
         }
 
-        const accountId = conversation.account.account_id || String(conversation.account.id);
-        console.log(accountId)
+        const accountId = account.account_id || String(account.id);
 
         const nowIso = new Date().toISOString();
 
@@ -78,8 +83,11 @@ export default ({ strapi }) => ({
                     group_id: groupId,
                     content,
                     platform_id: platformIdForWebhook,
+                    platform_name: conversation.platform?.name || '',
                     message_id: messageIdForWebhook,
                     user_id: userIdForWebhook,
+                    account_id: account.account_id || '',
+                    token: account.token || '',
                 },
             ];
 
