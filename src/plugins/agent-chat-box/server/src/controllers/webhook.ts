@@ -718,6 +718,60 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async platformLookup(ctx: any) {
+    try {
+      const expected = process.env.WEBHOOK_SHARED_SECRET;
+      if (expected) {
+        const secretHeader = ctx.request.header?.['x-webhook-secret'];
+        if (secretHeader !== expected) {
+          return ctx.unauthorized('Invalid webhook secret');
+        }
+      }
+
+      const { id, name } = ctx.query;
+
+      if (!id && !name) {
+        return ctx.badRequest('At least one query parameter is required: id or name');
+      }
+
+      let platform = null;
+
+      if (id) {
+        const platformId = Number(id);
+        if (Number.isNaN(platformId)) {
+          return ctx.badRequest('Invalid id (must be numeric)');
+        }
+        platform = await strapi.db.query('api::platform.platform').findOne({
+          where: { id: platformId },
+          select: ['id', 'name'],
+        });
+      } else if (name) {
+        platform = await strapi.db.query('api::platform.platform').findOne({
+          where: { name: { $eqi: String(name).trim() } },
+          select: ['id', 'name'],
+        });
+      }
+
+      if (!platform) {
+        return ctx.notFound(
+          id
+            ? `Platform with id=${id} not found`
+            : `Platform with name="${name}" not found`
+        );
+      }
+
+      return ctx.send({
+        data: {
+          platform_id: platform.id,
+          platform_name: platform.name,
+        },
+      });
+    } catch (err) {
+      strapi.log.error('Error in platformLookup:', err);
+      return ctx.internalServerError('Failed to lookup platform');
+    }
+  },
+
 });
 
 export default webhook;

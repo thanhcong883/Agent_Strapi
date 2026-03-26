@@ -57,6 +57,12 @@ export default () => ({
       config: { policies: [] },
     },
 
+    {
+      method: 'GET',
+      path: '/webhook/platform/lookup',
+      handler: 'webhook.platformLookup',
+      config: { policies: [] },
+    },
 
   ],
 });
