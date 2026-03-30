@@ -66,49 +66,46 @@ export default ({ strapi }) => ({
 
         try {
             const convType = conversation.type || 'private';
-            const groupId = convType === 'private' ? '' : (conversation.platform_conv_id || '');
+            const isPrivate = convType === 'private';
+            
+            // Map IDs based on type
+            const userId = isPrivate ? (conversation.platform_conv_id || '') : '';
+            const groupId = !isPrivate ? (conversation.platform_conv_id || '') : '';
 
-            const platformIdForWebhook = String(conversation.platform?.id ?? '');
+            const payload = {
+                content,
+                user_id: userId,
+                group_id: groupId,
+                type: convType,
+                message_id: String(message.id),
+            };
 
-            if (!platformIdForWebhook) {
-                strapi.log.warn(`Conversation ${conversationId} has no associated platform. Outbound ID will be empty.`);
+            const baseUrl = (process.env.OUTBOUND_WEBHOOK_URL || '').replace(/\/$/, '');
+            const botId = account.account_id;
+            const targetUrl = `${baseUrl}/bots/${botId}/send`;
+
+            strapi.log.info(`Sending outbound message to ${targetUrl}: ${JSON.stringify(payload)}`);
+
+            const outboundSecret = process.env.OUTBOUND_WEBHOOK_SECRET;
+            const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+            if (outboundSecret) {
+                headers['Authorization'] = `Bearer ${outboundSecret}`;
             }
 
-            const messageIdForWebhook = String(message.id);
-            const userIdForWebhook = conversation.platform_conv_id ?? '';
-
-            const payload = [
-                {
-                    type: convType,
-                    group_id: groupId,
-                    content,
-                    platform_id: platformIdForWebhook,
-                    platform_name: conversation.platform?.name || '',
-                    message_id: messageIdForWebhook,
-                    user_id: userIdForWebhook,
-                    account_id: account.account_id || '',
-                    token: account.token || '',
-                },
-            ];
-
-            const webhookUrl = process.env.OUTBOUND_WEBHOOK_URL;
-
-            strapi.log.info(`Sending outbound webhook for conversation ${conversationId}: ${JSON.stringify(payload)}`);
-
-            const resp = await fetch(webhookUrl, {
+            const resp = await fetch(targetUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers,
                 body: JSON.stringify(payload),
             });
 
             if (!resp.ok) {
                 const text = await resp.text().catch(() => '');
-                strapi.log.warn(`Outbound webhook returned ${resp.status}: ${text}`);
+                strapi.log.warn(`Outbound API returned ${resp.status}: ${text}`);
             } else {
-                strapi.log.info(`Outbound webhook succeeded for conversation ${conversationId}`);
+                strapi.log.info(`Outbound message sent successfully to ${botId}`);
             }
         } catch (err) {
-            strapi.log.error('Failed to send outbound webhook in createMessageAsBot:', err);
+            strapi.log.error('Failed to send outbound message in createMessageAsBot:', err);
         }
 
         strapi.eventHub.emit('message:new', {

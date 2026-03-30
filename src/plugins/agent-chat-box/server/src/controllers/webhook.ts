@@ -122,6 +122,8 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             });
 
             if (!account) {
+              strapi.log.warn(`Account with account_id="${account_id_str}" not found. Auto-creation is temporarily disabled.`);
+              /*
               if (token) {
                 strapi.log.info(`Creating new account for account_id="${account_id_str}"`);
 
@@ -132,6 +134,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
                 const botName = `Bot ${platform.name} ${botCount + 1}`;
 
+                // This will trigger the beforeCreate hook in api::account.account lifecycles
                 account = await strapi.db.query('api::account.account').create({
                   data: {
                     account_id: account_id_str,
@@ -143,12 +146,9 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
               } else {
                 strapi.log.warn(`Account with account_id="${account_id_str}" not found and no token provided`);
               }
+              */
             } else if (token && account.token !== token) {
-              strapi.log.info(`Updating token for account_id="${account_id_str}"`);
-              account = await strapi.db.query('api::account.account').update({
-                where: { id: account.id },
-                data: { token: token },
-              });
+              strapi.log.warn(`Incoming token for account_id="${account_id_str}" differs from stored token. Modification is not permitted.`);
             }
           }
 

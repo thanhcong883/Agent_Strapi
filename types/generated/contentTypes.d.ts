@@ -441,7 +441,7 @@ export interface ApiAccountAccount extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    account_id: Schema.Attribute.UID;
+    account_id: Schema.Attribute.UID & Schema.Attribute.Required;
     conversations: Schema.Attribute.Relation<
       'oneToMany',
       'api::conversation.conversation'
