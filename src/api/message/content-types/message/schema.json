@@ -41,7 +41,8 @@
       "type": "enumeration",
       "enum": [
         "wait",
-        "sent"
+        "sent",
+        "error"
       ]
     }
   }

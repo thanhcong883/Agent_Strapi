@@ -38,7 +38,8 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           const effective_sender_id = sender_id || platform_user_id;
           const customer_name = name || effective_sender_id;
           const conversation_type = type || 'private';
-          const conversation_title = title ? title.trim() : (name || effective_sender_id);
+          const payload_title = (title && String(title).trim() !== '') ? String(title).trim() : null;
+          const conversation_title_default = (conversation_type === 'private' ? customer_name : "unknown");
 
           let datetime: Date;
           if (sender_time) {
@@ -74,8 +75,24 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             continue;
           }
 
+          let account = null;
           let platform = null;
-          if (platform_id) {
+
+          // Try to determine platform from account_id first
+          if (account_id_str) {
+            account = await strapi.db.query('api::account.account').findOne({
+              where: { account_id: account_id_str },
+              populate: ['platform'],
+            });
+
+            if (account?.platform) {
+              platform = account.platform;
+              strapi.log.debug(`Platform determined from account_id="${account_id_str}": ${platform.name} (id=${platform.id})`);
+            }
+          }
+
+          // Fallback to platform_id if account not found or didn't have platform
+          if (!platform && platform_id) {
             platform = await strapi.db.query('api::platform.platform').findOne({
               where: { id: platform_id },
             });
@@ -85,7 +102,9 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             results.push({
               ok: false,
               reason: 'platform_not_found',
-              note: `Platform with id=${platform_id} not found. Please create it first.`,
+              note: account_id_str 
+                ? `Could not determine platform for account_id="${account_id_str}" and no valid platform_id fallback provided.`
+                : `Platform with id=${platform_id} not found. Please create it first.`,
               payload: item,
             });
             continue;
@@ -115,38 +134,9 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             }
           }
 
-          let account = null;
           if (account_id_str) {
-            account = await strapi.db.query('api::account.account').findOne({
-              where: { account_id: account_id_str },
-            });
-
             if (!account) {
               strapi.log.warn(`Account with account_id="${account_id_str}" not found. Auto-creation is temporarily disabled.`);
-              /*
-              if (token) {
-                strapi.log.info(`Creating new account for account_id="${account_id_str}"`);
-
-                // Get current count of bots for this platform to generate name
-                const botCount = await strapi.db.query('api::account.account').count({
-                  where: { platform: platform.id },
-                });
-
-                const botName = `Bot ${platform.name} ${botCount + 1}`;
-
-                // This will trigger the beforeCreate hook in api::account.account lifecycles
-                account = await strapi.db.query('api::account.account').create({
-                  data: {
-                    account_id: account_id_str,
-                    token: token,
-                    platform: platform.id,
-                    name: botName,
-                  },
-                });
-              } else {
-                strapi.log.warn(`Account with account_id="${account_id_str}" not found and no token provided`);
-              }
-              */
             } else if (token && account.token !== token) {
               strapi.log.warn(`Incoming token for account_id="${account_id_str}" differs from stored token. Modification is not permitted.`);
             }
@@ -175,11 +165,20 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
               data: {
                 type: conversation_type,
                 platform_conv_id: platform_conv_id || `${platform.id}_${customer.id}_${Date.now()}`,
-                title: conversation_title,
+                title: payload_title || conversation_title_default,
                 platform: platform.id,
                 account: account?.id || null,
               },
             });
+          } else {
+            // Update title if provided in payload and different from current
+            if (payload_title && conversation.title !== payload_title) {
+              conversation = await strapi.db.query('api::conversation.conversation').update({
+                where: { id: conversation.id },
+                data: { title: payload_title },
+              });
+              strapi.log.info(`Updated title for conversation ${conversation.id} to "${payload_title}"`);
+            }
           }
 
           let member = await strapi.db.query('api::conversation-member.conversation-member').findOne({
