@@ -702,7 +702,7 @@ export interface ApiMessageMessage extends Struct.CollectionTypeSchema {
       'api::message.message'
     > &
       Schema.Attribute.Private;
-    message_status: Schema.Attribute.Enumeration<['wait', 'sent']>;
+    message_status: Schema.Attribute.Enumeration<['wait', 'sent', 'error']>;
     platform_msg_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     sender_id: Schema.Attribute.String;
