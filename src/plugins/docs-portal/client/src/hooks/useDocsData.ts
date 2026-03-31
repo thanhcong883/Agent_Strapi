@@ -16,6 +16,14 @@ function slugify(text: string): string {
         .replace(/(^-|-$)/g, '');
 }
 
+const SERVER_URL_MAP: Record<string, string> = {
+    'headend-api': 'https://live-api.evgcdn.net',
+    'evg-cdn-api': 'https://api.evgcdn.net',
+    'evgcdn-api': 'https://api.evgcdn.net',
+    'evg-storage-api': 'https://storage-api.evgcdn.net',
+    'nextidc-api-v1': 'https://storage-api.evgcdn.net',
+};
+
 export function useDocsData(): UseDocsDataResult {
     const [guides, setGuides] = useState<Guide[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
@@ -39,6 +47,8 @@ export function useDocsData(): UseDocsDataResult {
                     slug: guide.slug || slugify(guide.name),
                     code: guide.code,
                     order: guide.order,
+                    type: guide.type || 'user-guide',
+                    serverUrl: SERVER_URL_MAP[guide.code] || '',
                     categories: (guide.categories || []).map((cat: any) => ({
                         id: cat.id,
                         name: cat.name,

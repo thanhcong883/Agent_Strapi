@@ -27,6 +27,7 @@ export interface StrapiGuide {
     slug: string;
     code?: string;
     order?: number;
+    type?: string;
     createdAt: string;
     updatedAt: string;
     publishedAt: string;
@@ -53,5 +54,7 @@ export interface Guide {
     slug: string;
     code?: string;
     order?: number;
+    type?: string;
+    serverUrl?: string;
     categories: Category[];
 }

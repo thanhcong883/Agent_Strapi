@@ -12,6 +12,7 @@ const service = ({ strapi }: { strapi: Core.Strapi }) => ({
   async getDocsData() {
     try {
       const guides = await strapi.documents('api::guide.guide').findMany({
+        fields: ['name', 'code', 'order', 'type'],
         populate: ['categories', 'categories.articles'],
         sort: { order: 'asc' },
         status: 'published',

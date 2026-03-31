@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { ShieldCheck, ChevronDown, ChevronRight } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { ShieldCheck, ChevronDown, ChevronRight, Mail, Phone, Copy, Check } from 'lucide-react';
 import type { Guide } from '../../types/docs';
 
 interface SidebarProps {
@@ -8,31 +8,33 @@ interface SidebarProps {
     onNavigate: (path: string) => void;
 }
 
-function buildArticlePath(catSlug: string, artSlug: string) {
-    return `/doc/${catSlug}/${artSlug}`;
+function buildArticlePath(guideSlug: string, catSlug: string, artSlug: string) {
+    return `/doc/${guideSlug}/${catSlug}/${artSlug}`;
 }
 
 export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) {
     const [expandedGuides, setExpandedGuides] = useState<Record<number, boolean>>({});
     const [expandedCategories, setExpandedCategories] = useState<Record<number, boolean>>({});
 
-    const pathMatch = pathname.match(/^\/doc\/([^/]+)\/([^/]+)$/);
-    const activeCatSlug = pathMatch?.[1] ?? null;
-    const activeArtSlug = pathMatch?.[2] ?? null;
-    const isWelcome = !pathMatch;
+    const userGuides = guides.filter(g => g.type !== 'api-reference');
+    const apiGuides = guides.filter(g => g.type === 'api-reference');
+
+    const fullMatch = pathname.match(/^\/doc\/([^/]+)\/([^/]+)\/([^/]+)$/);
+    const guideOnlyMatch = pathname.match(/^\/doc\/([^/]+)\/?$/);
+    const activeGuideSlug = fullMatch?.[1] ?? guideOnlyMatch?.[1] ?? null;
+    const activeCatSlug = fullMatch?.[2] ?? null;
+    const activeArtSlug = fullMatch?.[3] ?? null;
+    const isWelcome = !fullMatch && !guideOnlyMatch;
 
     useEffect(() => {
-        if (!activeCatSlug) return;
-        for (const guide of guides) {
-            for (const cat of guide.categories) {
-                if (cat.slug === activeCatSlug) {
-                    setExpandedGuides(prev => ({ ...prev, [guide.id]: true }));
-                    setExpandedCategories(prev => ({ ...prev, [cat.id]: true }));
-                    return;
-                }
-            }
-        }
-    }, [activeCatSlug, guides]);
+        if (!activeGuideSlug || !activeCatSlug) return;
+        const guide = guides.find(g => g.slug === activeGuideSlug);
+        if (!guide) return;
+        const cat = guide.categories.find(c => c.slug === activeCatSlug);
+        if (!cat) return;
+        setExpandedGuides(prev => ({ ...prev, [guide.id]: true }));
+        setExpandedCategories(prev => ({ ...prev, [cat.id]: true }));
+    }, [activeGuideSlug, activeCatSlug, guides]);
 
     const toggleGuide = (guideId: number) => {
         setExpandedGuides(prev => ({ ...prev, [guideId]: !prev[guideId] }));
@@ -42,10 +44,18 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
         setExpandedCategories(prev => ({ ...prev, [catId]: !prev[catId] }));
     };
 
+    const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
     const handleClick = (e: React.MouseEvent, path: string) => {
         e.preventDefault();
         onNavigate(path);
     };
+
+    const copyToClipboard = useCallback((text: string, key: string) => {
+        navigator.clipboard.writeText(text);
+        setCopiedKey(key);
+        setTimeout(() => setCopiedKey(null), 2000);
+    }, []);
 
     return (
         <aside className="sidebar">
@@ -74,7 +84,7 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
                 {/* ── USER GUIDE ── */}
                 <div className="sidebar-top-section" style={{ cursor: 'default' }}>User Guide</div>
 
-                {guides.map((guide) => (
+                {userGuides.map((guide) => (
                     <div key={guide.id} style={{ marginBottom: '0.5rem' }}>
                         <button
                             type="button"
@@ -105,8 +115,8 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
                                 {expandedCategories[cat.id] && (
                                     <div className="sidebar-art-list">
                                         {cat.articles.map((art) => {
-                                            const artPath = buildArticlePath(cat.slug, art.slug);
-                                            const isActive = activeCatSlug === cat.slug && activeArtSlug === art.slug;
+                                            const artPath = buildArticlePath(guide.slug, cat.slug, art.slug);
+                                            const isActive = activeGuideSlug === guide.slug && activeCatSlug === cat.slug && activeArtSlug === art.slug;
                                             return (
                                                 <a
                                                     key={art.id}
@@ -129,16 +139,82 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
 
                 {/* ── API REFERENCE ── */}
                 <div className="sidebar-top-section" style={{ cursor: 'default' }}>API Reference</div>
-                <div style={{ padding: '0.4rem 1rem', fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                    Coming soon...
-                </div>
+
+                {apiGuides.map((guide) => (
+                    <div key={guide.id} style={{ marginBottom: '0.5rem' }}>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                toggleGuide(guide.id);
+                                onNavigate(`/doc/${guide.slug}`);
+                            }}
+                            className={`sidebar-guide-btn ${activeGuideSlug === guide.slug && !activeCatSlug ? 'active' : ''}`}
+                        >
+                            <span>{guide.name}</span>
+                            {expandedGuides[guide.id]
+                                ? <ChevronDown size={16} color="var(--text-muted)" />
+                                : <ChevronRight size={16} color="var(--text-muted)" />
+                            }
+                        </button>
+
+                        {expandedGuides[guide.id] && guide.categories.map((cat) => (
+                            <div key={cat.id} style={{ paddingLeft: '1.25rem' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => toggleCategory(cat.id)}
+                                    className="sidebar-cat-btn"
+                                >
+                                    <span>{cat.name}</span>
+                                    {expandedCategories[cat.id]
+                                        ? <ChevronDown size={12} color="var(--text-muted)" />
+                                        : <ChevronRight size={12} color="var(--text-muted)" />
+                                    }
+                                </button>
+
+                                {expandedCategories[cat.id] && (
+                                    <div className="sidebar-art-list">
+                                        {cat.articles.map((art) => {
+                                            const artPath = buildArticlePath(guide.slug, cat.slug, art.slug);
+                                            const isActive = activeGuideSlug === guide.slug && activeCatSlug === cat.slug && activeArtSlug === art.slug;
+                                            return (
+                                                <a
+                                                    key={art.id}
+                                                    href={artPath}
+                                                    onClick={(e) => handleClick(e, artPath)}
+                                                    className={`sidebar-art-link ${isActive ? 'active' : ''}`}
+                                                >
+                                                    {art.title}
+                                                </a>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                ))}
 
                 <hr className="sidebar-divider" />
 
                 {/* ── SUPPORT ── */}
                 <div className="sidebar-top-section" style={{ cursor: 'default' }}>Support</div>
-                <a href="#" className="sidebar-art-link">Community</a>
-                <a href="#" className="sidebar-art-link">Contact Support</a>
+                <div className="sidebar-support">
+                    <button type="button" className="sidebar-support-link" onClick={() => copyToClipboard('support@evgcloud.com', 'email')}>
+                        <Mail size={14} />
+                        <span>support@evgcloud.com</span>
+                        {copiedKey === 'email' ? <Check size={12} className="copy-icon copied" /> : <Copy size={12} className="copy-icon" />}
+                    </button>
+                    <button type="button" className="sidebar-support-link" onClick={() => copyToClipboard('0985386150', 'thang')}>
+                        <Phone size={14} />
+                        <span>Mr Thắng: 0985 386 150</span>
+                        {copiedKey === 'thang' ? <Check size={12} className="copy-icon copied" /> : <Copy size={12} className="copy-icon" />}
+                    </button>
+                    <button type="button" className="sidebar-support-link" onClick={() => copyToClipboard('0934695484', 'cuong')}>
+                        <Phone size={14} />
+                        <span>Mr Cường: 0934 695 484</span>
+                        {copiedKey === 'cuong' ? <Check size={12} className="copy-icon copied" /> : <Copy size={12} className="copy-icon" />}
+                    </button>
+                </div>
             </nav>
         </aside>
     );

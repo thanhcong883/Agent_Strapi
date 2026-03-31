@@ -1,13 +1,11 @@
 import {
   Main,
-  ContentLayout,
-  HeaderLayout,
   Box,
   Typography,
   Divider,
   Loader,
 } from '@strapi/design-system';
-import { useFetchClient } from '@strapi/strapi/admin';
+import { useFetchClient, Layouts } from '@strapi/strapi/admin';
 import { useIntl } from 'react-intl';
 import { getTranslation } from '../utils/getTranslation';
 import { useEffect, useState, useMemo } from 'react';
@@ -47,30 +45,30 @@ const HomePage = () => {
   if (isLoading) {
     return (
       <Main aria-busy="true">
-        <HeaderLayout
+        <Layouts.Header
           title={formatMessage({ id: getTranslation('plugin.name') })}
           subtitle="Documentation Portal"
         />
-        <ContentLayout>
+        <Layouts.Content>
           <Box padding={8} background="neutral0">
             <Loader>Loading content...</Loader>
           </Box>
-        </ContentLayout>
+        </Layouts.Content>
       </Main>
     );
   }
 
   return (
     <Main>
-      <HeaderLayout
+      <Layouts.Header
         title={formatMessage({ id: getTranslation('plugin.name') })}
         subtitle="Documentation Portal"
       />
-      <ContentLayout>
+      <Layouts.Content>
         <Box background="neutral0" padding={0} shadow="filterShadow" hasRadius style={{ height: 'calc(100vh - 120px)', overflow: 'hidden' }}>
           <DocsViewer guides={guides} />
         </Box>
-      </ContentLayout>
+      </Layouts.Content>
     </Main>
   );
 };
