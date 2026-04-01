@@ -48,8 +48,13 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             const asNumber = Number(senderTimeStr);
 
             if (!Number.isNaN(asNumber) && /^\d+$/.test(senderTimeStr)) {
-              datetime = new Date(asNumber * 1000);
-              strapi.log.debug(`Parsed Unix timestamp: ${senderTimeStr} → ${datetime.toISOString()}`);
+              if (senderTimeStr.length <= 10) {
+                datetime = new Date(asNumber * 1000);
+                strapi.log.debug(`Parsed Unix timestamp (seconds): ${senderTimeStr} → ${datetime.toISOString()}`);
+              } else {
+                datetime = new Date(asNumber);
+                strapi.log.debug(`Parsed Unix timestamp (milliseconds): ${senderTimeStr} → ${datetime.toISOString()}`);
+              }
             } else {
               datetime = new Date(senderTimeStr);
 
