@@ -317,6 +317,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
 
         const messageRecord = await strapi.db.query('api::message.message').findOne({
           where: { id: msgIdNum },
+          populate: ['conversation'],
         });
 
         if (!messageRecord) {
@@ -357,16 +358,19 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
           data: updateData,
         });
 
-        // Emit status update to clients
-        if (updateData.message_status) {
-          strapi.plugin('agent-chat-box')
-            .service('websocket')
-            .emitMessageStatusUpdate({
-              messageId: messageRecord.id,
-              conversationId: messageRecord.conversation.id,
-              messageStatus: updateData.message_status
-            });
-        }
+          const convId = (messageRecord.conversation && typeof messageRecord.conversation === 'object') 
+            ? messageRecord.conversation.id 
+            : messageRecord.conversation;
+
+          if (updateData.message_status) {
+            strapi.plugin('agent-chat-box')
+              .service('websocket')
+              .emitMessageStatusUpdate({
+                messageId: messageRecord.id,
+                conversationId: convId,
+                messageStatus: updateData.message_status
+              });
+          }
 
         results.push({
           ok: true,
