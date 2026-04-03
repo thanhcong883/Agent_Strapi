@@ -363,7 +363,7 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
             .service('websocket')
             .emitMessageStatusUpdate({
               messageId: messageRecord.id,
-              conversationId: messageRecord.conversation,
+              conversationId: messageRecord.conversation.id,
               messageStatus: updateData.message_status
             });
         }
