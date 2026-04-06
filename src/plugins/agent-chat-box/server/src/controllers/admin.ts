@@ -501,6 +501,41 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async getBotQRCode(ctx: any) {
+    const { id } = ctx.params;
+    const baseUrl = (process.env.OUTBOUND_WEBHOOK_URL || 'https://api-celery-dev.r.evgcloud.net/api').replace(/\/+$/, '');
+    const secret = process.env.OUTBOUND_WEBHOOK_SECRET;
+    
+    // Construct the external URL
+    const qrCodeUrl = `${baseUrl}/bots/${id}/qrcode.png`;
+    
+    try {
+      // Use global fetch (Node 18+) to proxy the request
+      const response = await fetch(qrCodeUrl, {
+        headers: {
+          'Authorization': `Bearer ${secret}`,
+          'Accept': 'image/png'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`External API responded with ${response.status}`);
+      }
+
+      // Get the image buffer and convert to base64
+      const buffer = await response.arrayBuffer();
+      const contentType = response.headers.get('content-type') || 'image/png';
+      const base64Image = Buffer.from(buffer).toString('base64');
+
+      // Return as JSON with data URI
+      ctx.send({ 
+        image: `data:${contentType};base64,${base64Image}` 
+      });
+    } catch (err: any) {
+      strapi.log.error(`Error proxying QR code for bot ${id}:`, err.message);
+      ctx.throw(500, 'Failed to fetch QR code from external API');
+    }
+  },
 });
 
 export default admin;

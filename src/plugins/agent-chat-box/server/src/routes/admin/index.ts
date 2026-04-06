@@ -92,6 +92,12 @@ export default () => ({
       handler: 'statistics.getDailyVolume',
       config: { policies: [] },
     },
+    {
+      method: 'GET',
+      path: '/bot-qr/:id',
+      handler: 'admin.getBotQRCode',
+      config: { policies: [] },
+    },
   ],
 
 });
