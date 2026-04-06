@@ -47,15 +47,8 @@ export default {
   bootstrap(app: any) {
     const contentManager = app.getPlugin('content-manager');
 
-    const QRCodePanel = () => {
-      return {
-        title: 'Bot Actions',
-        content: React.createElement(QRCodeButton),
-      };
-    };
 
-    // Register the function (not an object) to resolve the 'description is not a function' error
-    contentManager.apis.addEditViewSidePanel([QRCodePanel]);
+    contentManager.apis.addEditViewSidePanel([QRCodeButton]);
   },
 
   async registerTrads(app: any) {

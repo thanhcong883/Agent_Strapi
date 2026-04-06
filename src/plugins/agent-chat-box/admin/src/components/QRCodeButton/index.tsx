@@ -1,33 +1,23 @@
 import React from 'react';
 import { Button, Box, Typography } from '@strapi/design-system';
-import { unstable_useContentManagerContext as useContentManagerContext, useFetchClient } from '@strapi/strapi/admin';
+import { useFetchClient } from '@strapi/strapi/admin';
 import { Plus } from '@strapi/icons';
 
-const QRCodeButton = () => {
+/**
+ * The ACTUAL content of the side panel.
+ * Using a separate component ensures React hooks (useState, useEffect) work correctly.
+ */
+const QRCodeButtonContent = ({ accountId }: { accountId: string }) => {
   const { get } = useFetchClient();
-  const context = useContentManagerContext() as any;
-  const { model, form, document } = context || {};
-  
   const [qrUrl, setQrUrl] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
-
-  // Identify the model and data
-  const modelID = typeof model === 'object' ? model.uid : model;
-  const currentValues = form?.values || {};
-  const savedValues = document || {};
-  const account_id = currentValues.account_id || savedValues.account_id;
-
-  // Only show for the Account content type and if we have an account_id
-  if (modelID !== 'api::account.account' || !account_id) {
-    return null;
-  }
 
   const handleOpenQR = async () => {
     setLoading(true);
     setQrUrl(null);
     try {
       // Calls our backend proxy which returns a base64 image
-      const response = await get(`/agent-chat-box/bot-qr/${account_id}`);
+      const response = await get(`/agent-chat-box/bot-qr/${accountId}`);
       if (response?.data?.image) {
         setQrUrl(response.data.image);
       }
@@ -67,5 +57,29 @@ const QRCodeButton = () => {
   );
 };
 
-// test dev
+/**
+ * The Side Panel Provider for Strapi 5.
+ * Strapi 5's addEditViewSidePanel expects a component in the array
+ * that returns an object: { title: string, content: ReactNode }.
+ */
+const QRCodeButton = ({ document, model }: any) => {
+  // 1. Identify the model (Strapi 5 provides the UID directly in 'model')
+  const modelID = typeof model === 'object' ? model.uid : model;
+  
+  // 2. Identify the account_id from the document props
+  // Strapi 5 'document' contains the fields of the record
+  const accountId = document?.account_id;
+
+  // Only show for the Account content type and if we have an account_id
+  if (modelID !== 'api::account.account' || !accountId) {
+    return null;
+  }
+
+  // Return the configuration object REQUIRED by Strapi 5
+  return {
+    title: 'Bot Actions',
+    content: <QRCodeButtonContent accountId={accountId} />,
+  };
+};
+
 export default QRCodeButton;
