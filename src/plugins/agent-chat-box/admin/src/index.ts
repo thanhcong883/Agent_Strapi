@@ -1,7 +1,9 @@
+import React from 'react';
 import { PLUGIN_ID } from './pluginId';
 import { Initializer } from './components/Initializer';
 import { Message, ChartPie } from '@strapi/icons';
 import { initGlobalNotifications } from './utils/globalNotifications';
+import QRCodeButton from './components/QRCodeButton';
 
 export default {
   register(app: any) {
@@ -30,7 +32,7 @@ export default {
         return App;
       },
     });
-
+    
     app.registerPlugin({
       id: PLUGIN_ID,
       initializer: Initializer,
@@ -38,36 +40,22 @@ export default {
       name: PLUGIN_ID,
     });
 
-    /*
-    // Add Dashboard Widget (Strapi 5.13+ API)
-    console.log('🚀 agent-chat-box: Registering dashboard widget via app.widgets.register...');
-
-    if (app.widgets && app.widgets.register) {
-      try {
-        app.widgets.register({
-          id: `${PLUGIN_ID}-statistics`,
-          pluginId: PLUGIN_ID,
-          icon: ChartPie,
-          title: {
-            id: `${PLUGIN_ID}.widget.title`,
-            defaultMessage: 'Thống kê Chat Box',
-          },
-          component: async () => {
-            const component = await import('./components/StatisticsDashboard');
-            return component.default;
-          },
-        });
-        console.log(' agent-chat-box: Dashboard widget registered successfully!');
-      } catch (err) {
-        console.error(' agent-chat-box: Error during widgets.register:', err);
-      }
-    } else {
-      console.warn(' agent-chat-box: app.widgets.register not found.');
-    }
-    */
-
     console.log('🚀 Initializing global notifications for', PLUGIN_ID);
     initGlobalNotifications();
+  },
+
+  bootstrap(app: any) {
+    const contentManager = app.getPlugin('content-manager');
+
+    const QRCodePanel = () => {
+      return {
+        title: 'Bot Actions',
+        content: React.createElement(QRCodeButton),
+      };
+    };
+
+    // Register the function (not an object) to resolve the 'description is not a function' error
+    contentManager.apis.addEditViewSidePanel([QRCodePanel]);
   },
 
   async registerTrads(app: any) {
