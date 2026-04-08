@@ -12,7 +12,8 @@
   "pluginOptions": {},
   "attributes": {
     "account_id": {
-      "type": "uid"
+      "type": "uid",
+      "required": true
     },
     "name": {
       "type": "string"

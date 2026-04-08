@@ -11,6 +11,7 @@ const LOAD_MORE_BATCH = 20;
 interface Conversation {
   id: number;
   title?: string | null;
+  account?: { id: number; name: string } | null;
   conversation_members?: any[];
 }
 
@@ -508,6 +509,7 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
               const align = isOutbound ? 'flex-end' : 'flex-start';
               const isExpanded = expandedMessageId === m.id;
               const isSending = m.message_status === 'wait';
+              const isError = m.message_status === 'error';
 
               const customer = getCustomerInfo(m);
               const customerName = customer?.name ?? (m.sender_type === 'bot' ? 'Bot' : 'Unknown User');
@@ -609,21 +611,33 @@ const MessagesPanel: React.FC<Props> = ({ conversation }) => {
                           {m.content}
                         </Typography>
                       </Box>
-
-                      {isSending && !isExpanded && (
+                      {isSending && !isExpanded && !isError && (
                         <Typography variant="pi" style={{ fontSize: 11, color: '#8e8ea0', fontStyle: 'italic', marginTop: 2 }}>
                           Sending...
                         </Typography>
                       )}
 
-                      <div style={{ maxHeight: isExpanded ? 50 : 0, overflow: 'hidden', transition: 'max-height 0.3s ease, opacity 0.3s ease', opacity: isExpanded ? 1 : 0 }}>
-                        <Flex gap={2} alignItems="center" style={{ paddingTop: 4 }}>
-                          <Typography variant="pi" style={{ fontSize: 11, color: isSending ? '#ffa500' : '#5cb176', fontWeight: 500 }}>
-                            {isSending ? 'Sending...' : 'Sent'}
+                      {isError && (
+                        <div style={{ marginTop: 4, textAlign: 'right' }}>
+                          <Typography variant="pi" style={{ fontSize: 11, color: '#f44336', fontWeight: 700 }}>
+                            Error
                           </Typography>
-                          <Typography variant="pi" textColor="neutral600" style={{ fontSize: 11 }}>
-                            {formatDetailedTime(m.datetime)}
+                          <Typography variant="pi" style={{ fontSize: 10, color: '#8e8ea0', display: 'block', fontStyle: 'italic' }}>
+                            Try generating a QR code for the bot account: {conversation?.account?.name || 'this bot'}
                           </Typography>
+                        </div>
+                      )}
+
+                      <div style={{ maxHeight: isExpanded ? 60 : 0, overflow: 'hidden', transition: 'max-height 0.3s ease, opacity 0.3s ease', opacity: isExpanded ? 1 : 0 }}>
+                        <Flex gap={2} direction="column" alignItems="flex-end" style={{ paddingTop: 4 }}>
+                          <Flex gap={2} alignItems="center">
+                            <Typography variant="pi" style={{ fontSize: 11, color: isError ? '#f44336' : (isSending ? '#ffa500' : '#5cb176'), fontWeight: 500 }}>
+                              {isError ? 'Error' : (isSending ? 'Sending...' : 'Sent')}
+                            </Typography>
+                            <Typography variant="pi" textColor="neutral600" style={{ fontSize: 11 }}>
+                              {formatDetailedTime(m.datetime)}
+                            </Typography>
+                          </Flex>
                         </Flex>
                       </div>
                     </div>

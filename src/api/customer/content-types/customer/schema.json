@@ -28,14 +28,6 @@
       "relation": "oneToMany",
       "target": "api::conversation-member.conversation-member",
       "mappedBy": "customer"
-    },
-    "role": {
-      "type": "enumeration",
-      "enum": [
-        "admin",
-        "boss",
-        "customer"
-      ]
     }
   }
 }

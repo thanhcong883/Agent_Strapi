@@ -441,7 +441,7 @@ export interface ApiAccountAccount extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    account_id: Schema.Attribute.UID;
+    account_id: Schema.Attribute.UID & Schema.Attribute.Required;
     conversations: Schema.Attribute.Relation<
       'oneToMany',
       'api::conversation.conversation'
@@ -575,6 +575,7 @@ export interface ApiConversationConversation
   };
   attributes: {
     account: Schema.Attribute.Relation<'manyToOne', 'api::account.account'>;
+    assigned_admin: Schema.Attribute.Relation<'manyToMany', 'admin::user'>;
     bot_message: Schema.Attribute.Text;
     bot_sent_to: Schema.Attribute.JSON;
     conversation_members: Schema.Attribute.Relation<
@@ -636,7 +637,6 @@ export interface ApiCustomerCustomer extends Struct.CollectionTypeSchema {
     platform: Schema.Attribute.Relation<'manyToOne', 'api::platform.platform'>;
     platform_user_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
-    role: Schema.Attribute.Enumeration<['admin', 'boss', 'customer']>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -702,7 +702,7 @@ export interface ApiMessageMessage extends Struct.CollectionTypeSchema {
       'api::message.message'
     > &
       Schema.Attribute.Private;
-    message_status: Schema.Attribute.Enumeration<['wait', 'sent']>;
+    message_status: Schema.Attribute.Enumeration<['wait', 'sent', 'error']>;
     platform_msg_id: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     sender_id: Schema.Attribute.String;

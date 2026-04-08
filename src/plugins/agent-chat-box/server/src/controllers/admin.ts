@@ -1,4 +1,9 @@
 import type { Core } from '@strapi/strapi';
+
+const isRestrictedAdmin = (user: any) => {
+  return user && user.roles && user.roles.some((r: any) => Number(r.id) === 5 || r.name === 'Chat Manager');
+};
+
 const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
   async getPlatforms(ctx) {
     try {
@@ -26,6 +31,10 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
 
       if (accountId) {
         filters.account = { id: accountId };
+      }
+
+      if (ctx.state && ctx.state.user && isRestrictedAdmin(ctx.state.user)) {
+        filters.assigned_admin = { id: ctx.state.user.id };
       }
 
       const conversations = await strapi.entityService.findMany(
@@ -93,6 +102,13 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const filters: any = { conversation: conversationId };
 
+      if (ctx.state && ctx.state.user && isRestrictedAdmin(ctx.state.user)) {
+        const conv = await strapi.db.query('api::conversation.conversation').findOne({
+          where: { id: conversationId, assigned_admin: { id: ctx.state.user.id } }
+        });
+        if (!conv) return ctx.forbidden('Access denied to this conversation');
+      }
+
       if (before) {
         filters.datetime = { $lt: new Date(before) };
       }
@@ -132,6 +148,13 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
         return ctx.badRequest('content is required');
       }
 
+      if (ctx.state && ctx.state.user && isRestrictedAdmin(ctx.state.user)) {
+        const conv = await strapi.db.query('api::conversation.conversation').findOne({
+          where: { id: conversationId, assigned_admin: { id: ctx.state.user.id } }
+        });
+        if (!conv) return ctx.forbidden('Access denied to this conversation');
+      }
+
       const message = await strapi
         .plugin('agent-chat-box')
         .service('messageAccess')
@@ -152,7 +175,13 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
       const adminUser = ctx.state.user;
       if (!adminUser || !adminUser.id) return ctx.unauthorized('Admin user required');
 
+      const convFilters: any = {};
+      if (isRestrictedAdmin(adminUser)) {
+        convFilters.assigned_admin = { id: adminUser.id };
+      }
+
       const conversations = await strapi.db.query('api::conversation.conversation').findMany({
+        where: convFilters,
         select: ['id', 'last_read_message_id'],
         populate: {
           platform: { select: ['id'] }
@@ -210,6 +239,13 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
       const convId = Number(ctx.params.conversationId);
       if (Number.isNaN(convId)) return ctx.badRequest('Invalid conversation id');
 
+      if (isRestrictedAdmin(adminUser)) {
+        const check = await strapi.db.query('api::conversation.conversation').findOne({
+          where: { id: convId, assigned_admin: { id: adminUser.id } }
+        });
+        if (!check) return ctx.forbidden('Access denied');
+      }
+
       // Find the latest message ID in this conversation
       const lastMessage = await strapi.db.query('api::message.message').findOne({
         where: { conversation: convId },
@@ -246,6 +282,13 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
         return ctx.badRequest('Invalid conversation ID');
       }
 
+      if (ctx.state && ctx.state.user && isRestrictedAdmin(ctx.state.user)) {
+        const check = await strapi.db.query('api::conversation.conversation').findOne({
+          where: { id: conversationId, assigned_admin: { id: ctx.state.user.id } }
+        });
+        if (!check) return ctx.forbidden('Access denied');
+      }
+
       const conversation = await strapi.db.query('api::conversation.conversation').update({
         where: { id: conversationId },
         data: {
@@ -279,6 +322,13 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
       const conversationId = Number(id);
       if (Number.isNaN(conversationId)) {
         return ctx.badRequest('Invalid conversation ID');
+      }
+
+      if (ctx.state && ctx.state.user && isRestrictedAdmin(ctx.state.user)) {
+        const check = await strapi.db.query('api::conversation.conversation').findOne({
+          where: { id: conversationId, assigned_admin: { id: ctx.state.user.id } }
+        });
+        if (!check) return ctx.forbidden('Access denied');
       }
 
       const data: any = {};
@@ -339,6 +389,10 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
         group_admin: true,
       };
 
+      if (ctx.state && ctx.state.user && isRestrictedAdmin(ctx.state.user)) {
+        filters.assigned_admin = { id: ctx.state.user.id };
+      }
+
       if (platformId) {
         filters.platform = { id: platformId };
       }
@@ -365,6 +419,13 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
   async getConversationMembers(ctx: any) {
     try {
       const { id } = ctx.params;
+
+      if (ctx.state && ctx.state.user && isRestrictedAdmin(ctx.state.user)) {
+        const check = await strapi.db.query('api::conversation.conversation').findOne({
+          where: { id, assigned_admin: { id: ctx.state.user.id } }
+        });
+        if (!check) return ctx.forbidden('Access denied');
+      }
 
       const conversation = await strapi.db.query('api::conversation.conversation').findOne({
         where: { id },
@@ -411,10 +472,21 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const member = await strapi.db.query('api::conversation-member.conversation-member').findOne({
         where: { id },
+        populate: ['conversation']
       });
 
       if (!member) {
         return ctx.notFound(`Member with id=${id} not found`);
+      }
+
+      if (ctx.state && ctx.state.user && isRestrictedAdmin(ctx.state.user)) {
+        if (!member.conversation) return ctx.forbidden('Access denied');
+        
+        const convCheck = await strapi.db.query('api::conversation.conversation').findOne({
+          where: { id: member.conversation.id, assigned_admin: { id: ctx.state.user.id } }
+        });
+        
+        if (!convCheck) return ctx.forbidden('Access denied');
       }
 
       const updated = await strapi.db.query('api::conversation-member.conversation-member').update({
@@ -429,6 +501,41 @@ const admin = ({ strapi }: { strapi: Core.Strapi }) => ({
     }
   },
 
+  async getBotQRCode(ctx: any) {
+    const { id } = ctx.params;
+    const baseUrl = (process.env.OUTBOUND_WEBHOOK_URL || 'https://api-celery-dev.r.evgcloud.net/api').replace(/\/+$/, '');
+    const secret = process.env.OUTBOUND_WEBHOOK_SECRET;
+    
+    // Construct the external URL
+    const qrCodeUrl = `${baseUrl}/bots/${id}/qrcode.png`;
+    
+    try {
+      // Use global fetch (Node 18+) to proxy the request
+      const response = await fetch(qrCodeUrl, {
+        headers: {
+          'Authorization': `Bearer ${secret}`,
+          'Accept': 'image/png'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`External API responded with ${response.status}`);
+      }
+
+      // Get the image buffer and convert to base64
+      const buffer = await response.arrayBuffer();
+      const contentType = response.headers.get('content-type') || 'image/png';
+      const base64Image = Buffer.from(buffer).toString('base64');
+
+      // Return as JSON with data URI
+      ctx.send({ 
+        image: `data:${contentType};base64,${base64Image}` 
+      });
+    } catch (err: any) {
+      strapi.log.error(`Error proxying QR code for bot ${id}:`, err.message);
+      ctx.throw(500, 'Failed to fetch QR code from external API');
+    }
+  },
 });
 
 export default admin;
