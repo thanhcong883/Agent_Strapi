@@ -1,5 +1,6 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 import Card from '../shared/Card';
 import type { Category } from '../../types/docs';
 
@@ -23,7 +24,7 @@ export default function CategorySection({ category, articleId }: CategorySection
                     </h4>
                     <Card>
                         <div className="markdown-content">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
                                 {article.content}
                             </ReactMarkdown>
                         </div>
@@ -42,7 +43,7 @@ export default function CategorySection({ category, articleId }: CategorySection
                         <h4 style={{ marginBottom: '1rem', color: 'var(--text-main)' }}>{art.title}</h4>
                         <Card>
                             <div className="markdown-content">
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
                                     {art.content}
                                 </ReactMarkdown>
                             </div>

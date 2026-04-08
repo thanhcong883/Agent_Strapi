@@ -311,13 +311,62 @@ html {
   margin: 1rem auto;
 }
 
+.markdown-content h1 {
+  font-size: 2rem;
+  margin: 2.5rem 0 1rem;
+}
+
+.markdown-content h2 {
+  font-size: 1.5rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.markdown-content h3 {
+  font-size: 1.25rem;
+  margin: 1.75rem 0 0.5rem;
+}
+
+.markdown-content h4 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.markdown-content h5,
+.markdown-content h6 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.markdown-content h1:first-child,
+.markdown-content h2:first-child,
+.markdown-content h3:first-child,
+.markdown-content h4:first-child {
+  margin-top: 0;
+}
+
 .markdown-content p {
   margin: 0.75rem 0;
 }
 
 .markdown-content ul,
 .markdown-content ol {
+  margin: 0.75rem 0;
   padding-left: 1.25rem;
+}
+
+.markdown-content blockquote {
+  border-left: 4px solid var(--primary-light);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  background: var(--bg-soft);
+  border-radius: 0 8px 8px 0;
+  color: var(--text-muted);
+}
+
+.markdown-content hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 2rem 0;
 }
 
 .markdown-content table {
