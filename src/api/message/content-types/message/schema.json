@@ -44,6 +44,9 @@
         "sent",
         "error"
       ]
+    },
+    "session_id": {
+      "type": "string"
     }
   }
 }
