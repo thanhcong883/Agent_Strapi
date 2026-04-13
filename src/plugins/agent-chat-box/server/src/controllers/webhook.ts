@@ -535,28 +535,44 @@ const webhook = ({ strapi }: { strapi: Core.Strapi }) => ({
         try {
           const item: any = raw || {};
 
+          const rawConversationId = item.conversation_id ?? item.conversationId ?? null;
           const platformConvId = item.platform_conv_id ?? item.platformConvId ?? item.platform_conv ?? null;
           const content = item.content ?? item.message ?? null;
 
-          if (!platformConvId || !content) {
+          if ((!rawConversationId && !platformConvId) || !content) {
             results.push({
               ok: false,
               reason: 'missing_required_fields',
-              note: 'platform_conv_id and content are required',
+              note: 'content is required, and either conversation_id or platform_conv_id must be provided',
               payload: item,
             });
             continue;
           }
 
-          const conversation = await strapi.db.query('api::conversation.conversation').findOne({
-            where: { platform_conv_id: String(platformConvId) },
-            populate: ['account'],
-          });
+          let conversation = null;
+
+          if (rawConversationId) {
+            const convIdNum = Number(rawConversationId);
+            if (!Number.isNaN(convIdNum)) {
+              conversation = await strapi.db.query('api::conversation.conversation').findOne({
+                where: { id: convIdNum },
+                populate: ['account'],
+              });
+            }
+          }
+
+          if (!conversation && platformConvId) {
+            conversation = await strapi.db.query('api::conversation.conversation').findOne({
+              where: { platform_conv_id: String(platformConvId) },
+              populate: ['account'],
+            });
+          }
 
           if (!conversation) {
             results.push({
               ok: false,
               reason: 'conversation_not_found',
+              conversation_id: rawConversationId,
               platform_conv_id: platformConvId,
               payload: item,
             });
