@@ -14,6 +14,16 @@ export default (config: any, { strapi }: { strapi: Core.Strapi }) => {
             try {
                 const data = fs.readFileSync(filePath, "utf8");
                 ctx.set("Content-Type", "text/html");
+                ctx.set("Content-Security-Policy",
+                    "default-src 'self'; " +
+                    "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+                    "script-src-attr 'unsafe-inline'; " +
+                    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+                    "img-src 'self' data: blob: s3.evgcloud.net; " +
+                    "connect-src 'self' https:; " +
+                    "media-src 'self' data: blob: s3.evgcloud.net; " +
+                    "font-src 'self' data: https://fonts.gstatic.com"
+                );
                 ctx.body = data;
                 return;
             } catch (err) {
