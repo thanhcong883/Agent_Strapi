@@ -1,18 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ShieldCheck, ChevronDown, ChevronRight, Mail, Phone, Copy, Check } from 'lucide-react';
+import { ShieldCheck, ChevronDown, ChevronRight, Mail, Phone, Copy, Check, X } from 'lucide-react';
 import type { Guide } from '../../types/docs';
 
 interface SidebarProps {
     guides: Guide[];
     pathname: string;
     onNavigate: (path: string) => void;
+    open?: boolean;
+    onClose?: () => void;
 }
 
 function buildArticlePath(guideSlug: string, catSlug: string, artSlug: string) {
     return `/doc/${guideSlug}/${catSlug}/${artSlug}`;
 }
 
-export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) {
+export default function Sidebar({ guides, pathname, onNavigate, open = false, onClose }: SidebarProps) {
     const [expandedGuides, setExpandedGuides] = useState<Record<number, boolean>>({});
     const [expandedCategories, setExpandedCategories] = useState<Record<number, boolean>>({});
 
@@ -58,15 +60,25 @@ export default function Sidebar({ guides, pathname, onNavigate }: SidebarProps) 
     }, []);
 
     return (
-        <aside className="sidebar">
+        <aside className={`sidebar${open ? ' open' : ''}`}>
             {/* Logo */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingLeft: '1rem', marginBottom: '2rem' }}>
-                <div style={{ width: '32px', height: '32px', background: 'var(--primary)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <ShieldCheck style={{ color: 'white', width: '20px' }} />
+            <div className="sidebar-logo">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ width: '32px', height: '32px', background: 'var(--primary)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <ShieldCheck style={{ color: 'white', width: '20px' }} />
+                    </div>
+                    <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                        EVG<span style={{ color: 'var(--primary)' }}>CLOUD</span>
+                    </span>
                 </div>
-                <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                    EVG<span style={{ color: 'var(--primary)' }}>CLOUD</span>
-                </span>
+                <button
+                    type="button"
+                    className="sidebar-close-btn"
+                    aria-label="Close navigation"
+                    onClick={onClose}
+                >
+                    <X size={20} />
+                </button>
             </div>
 
             <nav>

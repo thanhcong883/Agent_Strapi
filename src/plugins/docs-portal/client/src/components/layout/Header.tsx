@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, ExternalLink } from 'lucide-react';
+import { Search, ExternalLink, Menu, ShieldCheck } from 'lucide-react';
 import type { Guide } from '../../types/docs';
 
 interface SearchResult {
@@ -12,9 +12,10 @@ interface SearchResult {
 interface HeaderProps {
     guides: Guide[];
     onNavigate: (path: string) => void;
+    onMenuClick?: () => void;
 }
 
-export default function Header({ guides, onNavigate }: HeaderProps) {
+export default function Header({ guides, onNavigate, onMenuClick }: HeaderProps) {
     const [query, setQuery] = useState('');
     const [focused, setFocused] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
@@ -64,52 +65,46 @@ export default function Header({ guides, onNavigate }: HeaderProps) {
 
     return (
         <header className="header">
-            <div ref={wrapperRef} style={{ position: 'relative' }}>
-                <div
-                    className="search-bar"
-                    style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '1rem',
-                        background: 'var(--bg-soft)',
-                        padding: '0.5rem 1.5rem',
-                        borderRadius: '9999px',
-                        border: '1px solid var(--border)',
-                        width: '400px',
-                    }}
-                >
-                    <Search style={{ width: '18px', color: 'var(--text-muted)', flexShrink: 0 }} />
+            <button
+                type="button"
+                className="mobile-menu-btn"
+                aria-label="Toggle navigation"
+                onClick={onMenuClick}
+            >
+                <Menu size={22} />
+            </button>
+
+            <a
+                href="/"
+                className="mobile-brand"
+                onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/');
+                }}
+            >
+                <div className="mobile-brand-logo">
+                    <ShieldCheck size={16} />
+                </div>
+                <span className="mobile-brand-text">
+                    EVG<span style={{ color: 'var(--primary)' }}>CLOUD</span>
+                </span>
+            </a>
+
+            <div ref={wrapperRef} className="header-search-wrap">
+                <div className="search-bar">
+                    <Search className="search-icon" />
                     <input
                         type="text"
                         placeholder="Search documentation..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onFocus={() => setFocused(true)}
-                        style={{
-                            background: 'transparent',
-                            border: 'none',
-                            outline: 'none',
-                            width: '100%',
-                            fontFamily: 'inherit',
-                        }}
+                        className="search-input"
                     />
                 </div>
 
                 {showDropdown && (
-                    <div style={{
-                        position: 'absolute',
-                        top: '100%',
-                        left: 0,
-                        right: 0,
-                        marginTop: '0.5rem',
-                        background: 'var(--bg-main)',
-                        border: '1px solid var(--border)',
-                        borderRadius: '12px',
-                        boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                        maxHeight: '400px',
-                        overflowY: 'auto',
-                        zIndex: 100,
-                    }}>
+                    <div className="search-dropdown">
                         {results.length === 0 ? (
                             <div style={{ padding: '1rem 1.25rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
                                 No results found for "{query}"
@@ -148,22 +143,12 @@ export default function Header({ guides, onNavigate }: HeaderProps) {
                 )}
             </div>
 
-            <div
-                className="header-actions"
-                style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}
-            >
-                <a
-                    href="#"
-                    style={{
-                        color: 'var(--text-muted)',
-                        textDecoration: 'none',
-                        fontWeight: 500,
-                    }}
-                >
+            <div className="header-actions">
+                <a href="#" className="header-version">
                     v2.4.0
                 </a>
-                <a href="https://evgcloud.com/" className="btn-primary">
-                    Visit Cloud Portal
+                <a href="https://evgcloud.com/" className="btn-primary header-cta">
+                    <span className="header-cta-text">Visit Cloud Portal</span>
                     <ExternalLink style={{ width: '16px' }} />
                 </a>
             </div>

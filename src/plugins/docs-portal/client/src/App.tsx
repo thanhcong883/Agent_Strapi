@@ -24,6 +24,7 @@ function parsePath(pathname: string): ParsedPath | null {
 function App() {
     const { guides, loading, error } = useDocsData();
     const [pathname, setPathname] = useState(window.location.pathname);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
 
     useEffect(() => {
         const onPopState = () => setPathname(window.location.pathname);
@@ -34,9 +35,21 @@ function App() {
     const navigateTo = useCallback((path: string) => {
         window.history.pushState(null, '', path);
         setPathname(path);
+        setSidebarOpen(false);
         const el = document.getElementById('docs-content-top');
         if (el) el.scrollIntoView({ behavior: 'smooth' });
     }, []);
+
+    useEffect(() => {
+        if (sidebarOpen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [sidebarOpen]);
 
     const parsed = useMemo(() => parsePath(pathname), [pathname]);
     const isWelcome = !parsed;
@@ -80,9 +93,22 @@ function App() {
                 guides={guides}
                 pathname={pathname}
                 onNavigate={navigateTo}
+                open={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
             />
+            {sidebarOpen && (
+                <div
+                    className="sidebar-overlay"
+                    onClick={() => setSidebarOpen(false)}
+                    aria-hidden="true"
+                />
+            )}
             <main className="main-content">
-                <Header guides={guides} onNavigate={navigateTo} />
+                <Header
+                    guides={guides}
+                    onNavigate={navigateTo}
+                    onMenuClick={() => setSidebarOpen(v => !v)}
+                />
                 <div className="content-body" id="docs-content-top">
                     {isWelcome && (
                         <WelcomeSection guides={guides} onNavigate={navigateTo} />
